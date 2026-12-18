@@ -758,6 +758,16 @@
   .gold-letter::after { content: ""; position: absolute; inset: -16px; border-radius: 50%; }
   .spark.slow { animation-duration: 11s; }
 
+  /* no internet: a pill at the top, above everything, until the connection is back */
+  .net-bar { position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 9px;
+    width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; border-radius: 999px; background: #3a0f17; border: 1px solid #ff8b9a; color: #ffe3e7;
+    font: 600 14px/1.3 var(--body); box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+  .net-bar i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff5a6e; animation: bulb 1s ease-in-out infinite alternate; }
+  .net-bar.ok { background: #0f3a26; border-color: #6fdc9f; color: #e3ffef; }
+  .net-bar.ok i { background: #6fdc9f; animation: none; }
+  .rank li.rk-idle { opacity: .62; }
+  .rank li.rk-idle .pts { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--mist); }
+  .host-trial, .res-trial { width: 100%; justify-content: center; margin-top: 8px; }
   .toast {
     position: fixed; z-index: 10; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
     transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
@@ -1865,6 +1875,7 @@
 <div id="fx" aria-hidden="true"></div>
 <button type="button" class="hunt-badge" id="hunt-badge" aria-label="Złote piłki: postęp i kupon"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#gball"/></svg><span id="hunt-count">0</span><span class="of">/7</span></button>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="net-bar" id="net-bar" role="status" hidden><i aria-hidden="true"></i><span id="net-txt"></span></div>
 <div class="splash" id="splash">
   <div class="sp-skybox" id="sp-skybox" aria-hidden="true">
     <svg class="sp-sky sp-tw" id="sp-stars-b" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice"></svg>
@@ -2580,6 +2591,7 @@
           <p class="host-sign" id="host-sign" hidden></p>
           <div class="host-actions" id="host-actions" hidden>
             <button type="button" class="cta wide" id="host-go">Rozpocznij turniej</button>
+            <button type="button" class="tool host-trial" id="host-trial" hidden>Runda próbna</button>
             <div class="boss-launch" id="boss-launch-lobby" hidden></div>
             <button type="button" class="tool quiet" id="host-final" hidden>Zakończ i pokaż wyniki</button>
             <div class="host-sec">
@@ -2620,6 +2632,7 @@
         <p class="card-label" id="res-label"></p>
         <h2 id="res-title"></h2>
         <button type="button" class="cta wide res-next" id="res-next" hidden>Następna gra</button>
+        <button type="button" class="tool res-trial" id="res-trial" hidden>Najpierw runda próbna</button>
         <div class="boss-launch" id="boss-launch-res" hidden></div>
         <div class="res-hl" id="res-hl" hidden></div>
         <div class="podium" id="podium"></div>
@@ -5345,7 +5358,7 @@ function createSafe(opts) {
     if (!FB) { ico = '📡'; title = 'Łączę się z turniejem…'; }
     else if (st && st.boss && roundLive(st)) { ico = '❄️'; kick = 'Finał z Bossem'; title = 'Trwa Finał z Bossem!'; cls = 'live'; }
     else if (st && st.boss) { ico = '🏆'; kick = 'Finał z Bossem'; title = 'Finał rozegrany'; cls = ''; }
-    else if (roundLive(st)) { ico = '⏱️'; kick = gameTag(st.idx); title = 'Trwa: ' + GAMES[st.game].name; cls = 'live'; }
+    else if (roundLive(st)) { ico = '⏱️'; kick = st.trial ? 'Runda próbna · bez punktów' : gameTag(st.idx); title = (st.trial ? 'Próba: ' : 'Trwa: ') + GAMES[st.game].name; cls = 'live'; }
     else if (active && nextIdx < GAME_ORDER.length) { ico = '🎄'; kick = 'Turniej trwa · zaraz ' + gameTag(nextIdx).toLowerCase(); title = 'Za chwilę: ' + GAMES[GAME_ORDER[nextIdx]].name; }
     else if (active) { ico = '🏁'; kick = 'Turniej trwa'; title = 'Wszystkie gry rozegrane'; }
     else if (st && st.final) { ico = '🏆'; kick = 'Turniej świąteczny'; title = 'Turniej zakończony'; cls = ''; }
@@ -5547,6 +5560,8 @@ function createSafe(opts) {
     D.onValue(R('.info/serverTimeOffset'), function (s) { offset = s.val() || 0; });
     D.onValue(R('.info/connected'), function (s) {
       fbConnected = s.val() === true;
+      if (fbConnected) netOnce = true;
+      netCheck();
       if (s.val() !== true) return;
       D.onDisconnect(R(me + '/online')).set(false);
       D.onDisconnect(R(me + '/lastSeen')).set(D.serverTimestamp());
@@ -5572,6 +5587,29 @@ function createSafe(opts) {
     D.onValue(D.query(R('game/scores'), D.limitToLast(30)), function (s) { allScores = s.val() || {}; onScores(); }, noop);
     D.onValue(R('game/history'), function (s) { history = s.val() || {}; onScores(); }, noop);
   }
+  /* the phone lost the internet: say so, because a round played offline may not be saved. A short hiccup
+     (or coming back from another app) stays silent: the pill only shows when the break lasts a moment */
+  var netOnce = false, netShown = false, netT = 0, netHideT = 0;
+  function netDown() { return navigator.onLine === false || (netOnce && !fbConnected); }
+  function netCheck() {
+    var bar = byId('net-bar');
+    clearTimeout(netT);
+    if (!netDown()) {
+      if (!netShown) return;
+      netShown = false; bar.classList.add('ok'); byId('net-txt').textContent = 'Połączenie wróciło.';
+      clearTimeout(netHideT); netHideT = setTimeout(function () { bar.hidden = true; }, 2400);
+      return;
+    }
+    netT = setTimeout(function () {
+      if (!netDown() || document.hidden) return;
+      clearTimeout(netHideT);
+      netShown = true; bar.classList.remove('ok'); bar.hidden = false;
+      byId('net-txt').textContent = gameActive && G && !G.opt.practice ? 'Brak internetu. Wynik tej rundy może się nie zapisać.' : 'Brak internetu. Sprawdź Wi-Fi albo dane komórkowe.';
+    }, navigator.onLine === false ? 400 : 2600);
+  }
+  window.addEventListener('offline', netCheck);
+  window.addEventListener('online', netCheck);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) netCheck(); });
   function couponTier() { return TIER_ADJ[tierOf(found.length)] || ''; }
   function syncPlayer() {
     if (!FB || !myUid || !visitor) return;
@@ -5651,6 +5689,9 @@ function createSafe(opts) {
   /* points for a place in one game; everyone further down who played still gets 1 */
   var PLACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2], GAME_ORDER = ['catch', 'quiz', 'tower', 'reflex', 'memory', 'snow', 'juggle', 'chimney'], REGULAR = 7;
   function practiceDur(k) { return k === 'quiz' ? 3 * 12000 : GAMES[k].dur; }
+  /* a trial round is a quarter of a minute: one quiz question, three reflex taps, two serves */
+  var TRIAL_DUR = { quiz: 12000, reflex: 15000, chimney: 13000, memory: 20000 };
+  function trialDur(k) { return TRIAL_DUR[k] || 15000; }
   function gameTag(idx) { var k = GAME_ORDER[idx]; return GAMES[k] && GAMES[k].bonus ? 'Gra bonusowa' : 'Gra ' + (idx + 1) + ' z ' + REGULAR; }
   function plural(n, f) { var d = n % 10, t = n % 100; return n === 1 ? f[0] : (d >= 2 && d <= 4 && (t < 12 || t > 14)) ? f[1] : f[2]; }
   var GAMES = {
@@ -5906,7 +5947,7 @@ function createSafe(opts) {
   /* ---- 2. Świąteczny quiz ---- */
   function myHash() { return parseInt(fnv(myUid || visitorName() || 'gosc'), 16) >>> 0; }
   INIT.quiz = function (G) {
-    G.nq = G.opt.practice ? 3 : 7;
+    G.nq = G.opt.trial ? 1 : G.opt.practice ? 3 : 7;
     G.rr = mulberry((G.opt.seed ^ myHash()) >>> 0); G.pending = {};
     var pool = G.opt.practice ? QUIZ : QUIZ_LIVE, idx = shuffle(pool.map(function (q, i) { return i; }), G.r).slice(0, G.nq);
     G.qs = idx.map(function (i) {
@@ -6481,7 +6522,7 @@ function createSafe(opts) {
   var rafGame = 0, endTimer = 0;
   function startGame(opt) {
     cancelAnimationFrame(rafGame); clearTimeout(endTimer);
-    placeStage(!!opt.practice);
+    placeStage(!!opt.practice && !opt.trial);
     byId('game-results').hidden = true; byId('game-play').hidden = false;
     byId('live-top').hidden = !!opt.practice;
     sizeStage();
@@ -6546,13 +6587,13 @@ function createSafe(opts) {
     c.textAlign = 'left'; c.fillStyle = '#a8c3b7'; c.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'; c.fillText(G.def.label, 14, 24);
     c.fillStyle = '#dcee4e'; c.font = '900 ' + (G.key === 'reflex' ? 28 : 36) + 'px Fraunces, Georgia, serif'; c.fillText(hudValue(G), 14, 58);
     c.textAlign = 'right'; c.fillStyle = '#a8c3b7'; c.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif';
-    c.fillText(o.practice ? 'TRENING' : o.boss ? 'FINAŁ Z BOSSEM' : gameTag(o.idx || 0).toUpperCase(), SW - 14, 24);
+    c.fillText(o.trial ? 'RUNDA PRÓBNA' : o.practice ? 'TRENING' : o.boss ? 'FINAŁ Z BOSSEM' : gameTag(o.idx || 0).toUpperCase(), SW - 14, 24);
     c.fillStyle = remain <= 5 ? '#ff8b9a' : '#f2f7f3'; c.font = '800 30px "Barlow Condensed", "Arial Narrow", sans-serif'; c.fillText(mm + ':' + pad(remain % 60), SW - 14, 56);
     if (t < 0) {
       var n = Math.ceil(-t / 1000), f = (-t % 1000) / 1000;
       c.fillStyle = 'rgba(2,9,7,.62)'; c.fillRect(0, 0, SW, SH);
       c.textAlign = 'center';
-      c.fillStyle = '#f0c35a'; c.font = '700 14px "Barlow Condensed", "Arial Narrow", sans-serif'; c.fillText(o.practice ? 'TRENING' : o.boss ? 'FINAŁ Z BOSSEM · POKONAJ YETIEGO' : gameTag(o.idx || 0).toUpperCase() + (G.def.mult ? ' · PUNKTY ×' + G.def.mult : ''), SW / 2, SH * .2);
+      c.fillStyle = '#f0c35a'; c.font = '700 14px "Barlow Condensed", "Arial Narrow", sans-serif'; c.fillText(o.trial ? 'RUNDA PRÓBNA' : o.practice ? 'TRENING' : o.boss ? 'FINAŁ Z BOSSEM · POKONAJ YETIEGO' : gameTag(o.idx || 0).toUpperCase() + (G.def.mult ? ' · PUNKTY ×' + G.def.mult : ''), SW / 2, SH * .2);
       c.fillStyle = '#f2f7f3'; c.font = '800 28px Fraunces, Georgia, serif'; c.fillText(G.def.name, SW / 2, SH * .2 + 34);
       if (n <= 3) { c.save(); c.translate(SW / 2, SH * .5); var sc = 1 + f * .7; c.scale(sc, sc); c.globalAlpha = .35 + .65 * (1 - f * .6); c.fillStyle = '#dcee4e'; c.font = '900 110px Fraunces, Georgia, serif'; c.fillText(String(n), 0, 38); c.restore(); c.globalAlpha = 1; }
       c.fillStyle = '#a8c3b7'; c.font = '500 16px "DM Sans", system-ui, sans-serif'; c.fillText(G.def.hint, SW / 2, SH * .5 + 90);
@@ -6575,10 +6616,10 @@ function createSafe(opts) {
     c.fillStyle = '#dcee4e'; c.font = '900 38px Fraunces, Georgia, serif'; c.fillText(def.fmt(score), SW / 2, SH * .4 + 54);
     var mine = G;
     setTimeout(function () {
-      if (G !== mine) { if (o.practice) showPracticeSilently(o.game, score); return; }
+      if (G !== mine) { if (o.practice && !o.trial) showPracticeSilently(o.game, score); return; }
       G = null;
       byId('game-play').hidden = true;
-      if (o.practice) showPractice(o.game, score); else showResults(o.round, o.game, o.idx || 0);
+      if (o.trial) showTrialEnd(o.game, score); else if (o.practice) showPractice(o.game, score); else showResults(o.round, o.game, o.idx || 0);
     }, 1700);
   }
 
@@ -6603,8 +6644,9 @@ function createSafe(opts) {
           lastJoined = st.round;
           if (currentView !== 'turniej') { location.hash = 'turniej'; showView('turniej'); }
           if (st.boss) { if (bossIntroFor !== st.round) { bossIntroFor = st.round; showBossIntro(st); } }
-          else if (st.startAt - serverNow() > 0) toast(st.boss ? gameTag(st.idx) + ': ' + GAMES[st.game].name + '!' : 'Yeti uruchamia grę! ' + GAMES[st.game].name + '!');
-          startGame({ game: st.game, seed: st.seed, duration: st.duration, startAt: st.startAt, clock: serverNow, round: st.round, idx: st.idx, boss: !!st.boss });
+          else if (st.startAt - serverNow() > 0) toast(st.trial ? 'Runda próbna: ' + GAMES[st.game].name + '. Bez punktów!' : 'Yeti uruchamia grę! ' + GAMES[st.game].name + '!');
+          /* a trial round runs like training: nothing is saved, and the quiz asks training questions, never the tournament ones */
+          startGame({ game: st.game, seed: st.seed, duration: st.duration, startAt: st.startAt, clock: serverNow, round: st.round, idx: st.idx, boss: !!st.boss, practice: !!st.trial, trial: !!st.trial });
         }
       }
     }
@@ -6660,7 +6702,7 @@ function createSafe(opts) {
   function namesOf(list) { var n = list.map(function (e) { return e.name; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' i ' + n[n.length - 1]; }
   /* a ranking list; with many players it folds to the top 5 plus your own row, with a button to see everyone */
   var rankOpen = {};
-  function fillRank(el, list, fmt, key, moves, gains) {
+  function fillRank(el, list, fmt, key, moves, gains, idle) {
     var prev = null, place = 0, more = 0, open = !!rankOpen[key], fold = list.length > 7, gapNext = false;
     var rowsHTML = list.map(function (e, i) {
       if (prev === null || e.score !== prev) place = i;
@@ -6670,13 +6712,19 @@ function createSafe(opts) {
       gapNext = extra;
       return '<li class="' + (e.uid === myUid ? 'me' : '') + (extra ? ' rk-more' : '') + (fold && i > 5 && !extra ? ' rk-gap' : '') + '"><span class="pos">' + (place + 1) + '.</span>' + avatarHTML(e.name) + '<span class="nm">' + esc(e.name) + '</span>' + (moves ? moveHTML(moves[e.uid]) : '') + (gains && gains[e.uid] ? '<span class="gain">+' + gains[e.uid] + '</span>' : '') + '<span class="pts">' + esc(fmt(e.score)) + '</span></li>';
     }).join('');
+    /* in the tournament but without a result in this game: listed at the bottom, so nobody wonders where they are */
+    if (idle && idle.length) rowsHTML += idle.map(function (e) {
+      var extra = fold && e.uid !== myUid;
+      if (extra) more++;
+      return '<li class="rk-idle' + (e.uid === myUid ? ' me' : '') + (extra ? ' rk-more' : '') + '"><span class="pos">–</span>' + avatarHTML(e.name) + '<span class="nm">' + esc(e.name) + '</span><span class="pts">bez wyniku</span></li>';
+    }).join('');
     if (el._h !== rowsHTML) { el._h = rowsHTML; el.innerHTML = rowsHTML; }
     el.classList.toggle('rk-fold', more > 0 && !open);
     var btn = el.nextElementSibling && el.nextElementSibling.classList.contains('rk-toggle') ? el.nextElementSibling : null;
     if (more > 0) {
       if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tool quiet rk-toggle'; el.parentNode.insertBefore(btn, el.nextSibling); }
       btn.hidden = false; btn.setAttribute('data-rk', key);
-      btn.textContent = open ? 'Pokaż mniej' : 'Pokaż wszystkich (' + list.length + ')';
+      btn.textContent = open ? 'Pokaż mniej' : 'Pokaż wszystkich (' + (list.length + (idle ? idle.length : 0)) + ')';
     } else if (btn) btn.hidden = true;
   }
   /* how many places someone moved since the previous game: ▲ up, ▼ down, NOWY for a first game */
@@ -6749,7 +6797,7 @@ function createSafe(opts) {
       byId('res-hl').hidden = true; byId('res-nextgame').hidden = true;
       byId('rank-label').hidden = false; byId('rank-label').textContent = 'Wyniki finału';
       fillRank(byId('rank'), list, def.fmt, 'res');
-      byId('res-next').hidden = true;
+      byId('res-next').hidden = true; byId('res-trial').hidden = true;
       return;
     }
     byId('res-label').textContent = gameTag(idx) + ' · ' + def.name;
@@ -6757,7 +6805,14 @@ function createSafe(opts) {
     byId('res-title').textContent = !list.length ? 'Nikt nie zdobył punktów' : win.length > 1 ? 'Remis! Wygrywają ' + namesOf(win) + '!' : 'Wygrywa ' + list[0].name + '!';
     setHTML(byId('podium'), podiumHTML(list, def.fmt));
     byId('rank-label').hidden = false; byId('rank-label').textContent = 'Wyniki tej gry';
-    fillRank(byId('rank'), list, def.fmt, 'res');
+    var cur = !!(gameState && String(gameState.round) === String(rd)), late = cur && collecting(gameState), idle = [];
+    if (cur && !late && gate && gate.open) {
+      var P = people(), have = {};
+      list.forEach(function (e) { have[e.uid] = 1; });
+      Object.keys(P.groups).forEach(function (id) { var r = P.rep[id]; if (!have[r] && P.groups[id].some(hasJoined)) idle.push({ uid: r, name: players[r].name }); });
+      idle.sort(function (a, b) { return a.name.localeCompare(b.name, 'pl'); });
+    }
+    fillRank(byId('rank'), list, def.fmt, 'res', null, null, idle);
     /* the tournament ranking after this game, with how far everyone moved */
     var st = standings(h.session), before = placesOf(standings(h.session, rd)), now = placesOf(st), moves = {}, played = Object.keys(history).filter(function (k) { return history[k] && history[k].session === h.session && !history[k].boss && +k <= +rd; }).length;
     st.forEach(function (e) { moves[e.uid] = before[e.uid] == null ? (played > 1 ? null : 0) : before[e.uid] - now[e.uid]; });
@@ -6780,11 +6835,13 @@ function createSafe(opts) {
     nge.innerHTML = ng ? '<span class="ng-ico" aria-hidden="true">' + GAMES[ng].icon + '</span><span class="ng-txt"><small>Następnie · ' + gameTag(idx + 1) + ' · ' + GAMES[ng].time + '</small><b>' + GAMES[ng].name + '</b><span>' + GAMES[ng].desc + '</span>' + (isHost ? '' : '<em>Yeti uruchomi ją, gdy wszyscy będą gotowi.</em>') + '</span>'
       : '<span class="ng-ico" aria-hidden="true">🏆</span><span class="ng-txt"><small>Następnie</small><b>Ogłoszenie Mistrza Świąt</b><span>A potem… zobaczycie.</span></span>';
     if (resAnimFor !== rd) { resAnimFor = rd; animateResults(gains); }
-    var nxt = byId('res-next'), last = idx >= GAME_ORDER.length - 1, wait = isHost && gameState && String(gameState.round) === String(rd) && collecting(gameState);
+    var nxt = byId('res-next'), last = idx >= GAME_ORDER.length - 1, wait = isHost && late, tri = byId('res-trial');
     nxt.hidden = !isHost;
     nxt.disabled = !!wait;
     nxt.textContent = wait ? 'Zbieram ostatnie wyniki…' : last ? 'Pokaż wyniki turnieju' : 'Następna gra: ' + GAMES[GAME_ORDER[idx + 1]].name;
-    if (wait) { clearTimeout(resNextT); resNextT = setTimeout(function () { if (resultsFor == rd) renderResults(rd); }, gameState.startAt + gameState.duration + 3600 - serverNow()); }
+    tri.hidden = !isHost || !!wait || last || !cur;
+    if (!tri.hidden) tri.textContent = 'Najpierw runda próbna: ' + GAMES[GAME_ORDER[idx + 1]].name;
+    if (late) { clearTimeout(resNextT); resNextT = setTimeout(function () { if (resultsFor == rd) renderResults(rd); }, gameState.startAt + gameState.duration + 3600 - serverNow()); }
   }
   function confetti() {
     if (still) return;
@@ -6818,13 +6875,22 @@ function createSafe(opts) {
     byId('res-hl').hidden = true; byId('res-nextgame').hidden = true;
     fillRank(byId('rank'), st, fmt, 'final');
     byId('res-standings-wrap').hidden = true;
-    byId('res-next').hidden = true;
+    byId('res-next').hidden = true; byId('res-trial').hidden = true;
     var bl = byId('boss-launch-res'), blh = isHost ? bossLaunchHTML() : '';
     bl.hidden = !blh; bl.innerHTML = blh;
     if (!visible) return;
     confetti();
     if (champs.some(function (e) { return e.uid === myUid; })) toast('Zostajesz Mistrzem Świąt!');
     byId('game-results').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+  }
+  /* after a trial round everyone is back in the waiting room; the real game is started by the host */
+  function showTrialEnd(game, score) {
+    resultsFor = 0;
+    placeStage(false);
+    byId('game-results').hidden = true; byId('game-lobby').hidden = false;
+    renderLobby();
+    toast('Runda próbna za nami. Teraz „' + GAMES[game].name + '” na punkty!');
+    byId('lobby-hero').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   }
   function showPracticeSilently(game, score) {
     var key = 'mikolaj-trening-' + game, def = GAMES[game], prev = restore(key, null), better = prev == null || (def.better === 'low' ? score < prev : score > prev);
@@ -6849,7 +6915,7 @@ function createSafe(opts) {
     byId('res-hl').hidden = true; byId('res-nextgame').hidden = true;
     byId('rank-label').hidden = true;
     byId('boss-launch-res').hidden = true;
-    byId('res-next').hidden = true;
+    byId('res-next').hidden = true; byId('res-trial').hidden = true;
   }
   var gsLoaded = false;
   function launch(session, idx) {
@@ -6862,13 +6928,29 @@ function createSafe(opts) {
     upd['history/' + round] = { session: session, game: game };
     FB.D.update(R('game'), upd).catch(function () { toast('Nie udało się uruchomić gry. Sprawdź połączenie.'); });
   }
+  /* the host can let everyone try the next game for a moment: same start on every phone, no points, no place in the ranking */
+  function launchTrial() {
+    if (!FB || !isHost) return;
+    if (!gate || !gate.open) { openSafeFlow(true); return; }
+    if (!gsLoaded) { toast('Chwila, łączę się z serwerem gry…'); return; }
+    if (!fbConnected) { toast('Telefon nie ma teraz internetu. Poczekaj chwilę i spróbuj jeszcze raz.'); return; }
+    var st = gameState;
+    if (collecting(st) || roundLive(st)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
+    var fresh = !st || !st.session || st.final, idx = fresh ? 0 : st.idx + 1;
+    if (idx >= GAME_ORDER.length) return;
+    var maxH = Object.keys(history || {}).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
+    var game = GAME_ORDER[idx], round = Math.max((st && st.round) || 0, maxH) + 1;
+    /* idx stays on the game before, so „Następna gra” afterwards starts the game that was tried */
+    FB.D.set(R('game/state'), { session: fresh ? Date.now().toString(36) : st.session, idx: idx - 1, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: trialDur(game),
+      seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti', trial: true }).catch(function () { toast('Nie udało się uruchomić rundy próbnej. Sprawdź połączenie.'); });
+  }
   function finishTournament() {
     if (!FB || !isHost || !gameState || !gameState.session) return;
     if (collecting(gameState)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
     FB.D.set(R('game/state'), { session: gameState.session, idx: GAME_ORDER.length, round: gameState.round, final: true, at: serverNow(), by: visitorName() || 'Yeti' }).catch(noop);
   }
   /* the last scores of a game may still be on their way for a few seconds after it ends */
-  function collecting(st) { return !!(st && st.startAt && !st.final && serverNow() < st.startAt + st.duration + 3500); }
+  function collecting(st) { return !!(st && st.startAt && !st.final && !st.trial && serverNow() < st.startAt + st.duration + 3500); }
   function hostNext() {
     if (!gate || !gate.open) { openSafeFlow(true); return; }
     var st = gameState;
@@ -6878,6 +6960,8 @@ function createSafe(opts) {
     launch(st.session, st.idx + 1);
   }
   byId('host-go').addEventListener('click', hostNext);
+  byId('host-trial').addEventListener('click', launchTrial);
+  byId('res-trial').addEventListener('click', launchTrial);
   byId('host-safe').addEventListener('click', function () { openSafeFlow(true); });
   byId('join-btn').addEventListener('click', function () { openSafeFlow(false); });
   byId('host-final').addEventListener('click', finishTournament);
@@ -6907,7 +6991,7 @@ function createSafe(opts) {
   function drawIcons() {
     var st = gameState, cur = st && st.session && !st.final ? st.idx : -1;
     byId('tour-list').innerHTML = GAME_ORDER.map(function (k, i) {
-      var g = GAMES[k], state = i === cur ? (roundLive(st) ? 'Trwa' : 'Ostatnia') : i < cur ? 'Rozegrana' : '';
+      var g = GAMES[k], state = i === cur ? (roundLive(st) && !st.trial ? 'Trwa' : 'Ostatnia') : i < cur ? 'Rozegrana' : '';
       return '<li class="tl' + (i === cur ? ' now' : i < cur ? ' done' : '') + (g.bonus ? ' bonus' : '') + '"><span class="tl-n">' + (g.bonus ? '★' : i + 1) + '</span><span class="tl-name">' + g.name + '<small>' + g.time + (g.bonus ? ' · punkty ×' + g.mult : '') + '</small></span>' + (state ? '<span class="tl-state">' + state + '</span>' : '') + '</li>';
     }).join('') + (!(st && st.boss) ? '' : '<li class="tl boss now"><span class="tl-n tl-yeti">' + YETI_SVG + '</span><span class="tl-name">Finał z Bossem<small>TOP 3 kontra Yeti Śnieżnik · poza punktacją</small></span>' + '<span class="tl-state">' + (roundLive(st) ? 'Trwa' : 'Rozegrany') + '</span></li>');
     var list = byId('game-list');
@@ -6980,12 +7064,12 @@ function createSafe(opts) {
     byId('roster-card').hidden = false;
     var on = onlineList();
     renderRoster();
-    var st = gameState, active = st && st.session && !st.final, nextIdx = active ? st.idx + 1 : 0;
+    var st = gameState, active = st && st.session && !st.final, nextIdx = active ? st.idx + 1 : 0, begun = active && st.idx >= 0;
     /* the next game, with how to play it, so everyone is ready before Mikołaj starts it */
     var nc = byId('next-card'), nk = !(st && st.boss) && !roundLive(st) && gate && gate.open ? (active ? GAME_ORDER[nextIdx] : (!st || st.final ? GAME_ORDER[0] : null)) : null;
     nc.hidden = !nk;
-    if (nk) nc.innerHTML = '<p class="card-label">' + (active ? 'Następna gra' : 'Na start turnieju') + '</p><div class="nc-row"><span class="ng-ico" aria-hidden="true">' + GAMES[nk].icon + '</span><span class="ng-txt"><small>' + gameTag(GAME_ORDER.indexOf(nk)) + ' · ' + GAMES[nk].time + '</small><b>' + GAMES[nk].name + '</b><span>' + GAMES[nk].desc + '</span></span></div>' +
-      '<p class="nc-wait">' + (isHost ? 'Gdy wszyscy będą gotowi, stuknij „' + (active ? 'Następna gra' : 'Rozpocznij turniej') + '”.' : joinedNow() ? 'Jesteś gotowy. Gra wystartuje sama, gdy ' + (active ? 'Yeti' : 'gospodarz') + ' ją uruchomi.' : 'Dołącz przez złoty puchar, żeby zagrać.') + '</p>';
+    if (nk) nc.innerHTML = '<p class="card-label">' + (begun ? 'Następna gra' : 'Na start turnieju') + '</p><div class="nc-row"><span class="ng-ico" aria-hidden="true">' + GAMES[nk].icon + '</span><span class="ng-txt"><small>' + gameTag(GAME_ORDER.indexOf(nk)) + ' · ' + GAMES[nk].time + '</small><b>' + GAMES[nk].name + '</b><span>' + GAMES[nk].desc + '</span></span></div>' +
+      '<p class="nc-wait">' + (isHost ? 'Gdy wszyscy będą gotowi, stuknij „' + (begun ? 'Następna gra' : 'Rozpocznij turniej') + '”.' : joinedNow() ? 'Jesteś gotowy. Gra wystartuje sama, gdy ' + (active ? 'Yeti' : 'gospodarz') + ' ją uruchomi.' : 'Dołącz przez złoty puchar, żeby zagrać.') + '</p>';
     var bc = byId('boss-card');
     bc.hidden = !(st && st.boss);
     if (st && st.boss) {
@@ -6995,8 +7079,8 @@ function createSafe(opts) {
     }
     if (st && st.boss && roundLive(st)) status.innerHTML = '<b>Trwa Finał z Bossem!</b> ' + (st.allowed && st.allowed[myUid] ? 'Grasz w finale.' : 'Kibicuj: wyniki zmieniają się na żywo poniżej.');
     else if (st && st.boss) status.innerHTML = (isHost ? 'Możesz rozpocząć nowy turniej albo kolejny finał.' : 'Dziękujemy za grę!');
-    else if (roundLive(st)) status.innerHTML = '<b>Trwa ' + gameTag(st.idx).toLowerCase() + ': ' + GAMES[st.game].name + '.</b> Dołączasz automatycznie.';
-    else if (active && nextIdx < GAME_ORDER.length) status.textContent = isHost ? 'Gdy wszyscy będą gotowi, stuknij „Następna gra”. Ranking jest niżej.' : 'Czekamy, aż Yeti uruchomi grę. Ruszy sama na Twoim telefonie.';
+    else if (roundLive(st)) status.innerHTML = st.trial ? '<b>Trwa runda próbna: ' + GAMES[st.game].name + '.</b> Bez punktów, na rozgrzewkę.' : '<b>Trwa ' + gameTag(st.idx).toLowerCase() + ': ' + GAMES[st.game].name + '.</b> Dołączasz automatycznie.';
+    else if (active && nextIdx < GAME_ORDER.length) status.textContent = isHost ? (begun ? 'Gdy wszyscy będą gotowi, stuknij „Następna gra”. Ranking jest niżej.' : 'Runda próbna za nami. Gdy wszyscy będą gotowi, stuknij „Rozpocznij turniej”.') : 'Czekamy, aż Yeti uruchomi grę. Ruszy sama na Twoim telefonie.';
     else if (active) status.innerHTML = (isHost ? 'Ogłoś Mistrza Świąt!' : 'Yeti zaraz ogłosi Mistrza Świąt.');
     else if (st && st.final) status.innerHTML = (isHost ? 'Możesz rozpocząć kolejny.' : 'Może Yeti zarządzi rewanż?');
     else status.textContent = isHost ? (gate && gate.open ? 'Znak ustawiony. Gdy wszyscy dołączą, stuknij „Rozpocznij turniej”.' : 'Otwórz sejf swoim kodem i wylosuj znak turnieju. Potem ogłoś go wszystkim.') : (gate && gate.open ? 'Stuknij „Dołącz” i wybierz znak, który ogłosi gospodarz.' : 'Gospodarz otworzy go przed turniejem. Do tego czasu możesz potrenować gry w zakładce Gra.');
@@ -7015,8 +7099,11 @@ function createSafe(opts) {
     syncWake();
     if (isHost) {
       go.hidden = roundLive(st);
-      go.textContent = !(gate && gate.open) ? 'Otwórz sejf i wybierz znak' : !active ? 'Rozpocznij turniej' : nextIdx < GAME_ORDER.length ? 'Następna gra: ' + GAMES[GAME_ORDER[nextIdx]].name : 'Pokaż wyniki turnieju';
-      fin.hidden = !active || roundLive(st) || nextIdx >= GAME_ORDER.length;
+      go.textContent = !(gate && gate.open) ? 'Otwórz sejf i wybierz znak' : !begun ? 'Rozpocznij turniej' : nextIdx < GAME_ORDER.length ? 'Następna gra: ' + GAMES[GAME_ORDER[nextIdx]].name : 'Pokaż wyniki turnieju';
+      fin.hidden = !begun || roundLive(st) || nextIdx >= GAME_ORDER.length;
+      var tr = byId('host-trial'), canTrial = !!(gate && gate.open) && !roundLive(st) && nextIdx < GAME_ORDER.length;
+      tr.hidden = !canTrial;
+      if (canTrial) tr.textContent = 'Runda próbna: ' + GAMES[GAME_ORDER[nextIdx]].name;
       var bll = byId('boss-launch-lobby'), blh2 = st && st.final && !roundLive(st) ? bossLaunchHTML() : '';
       bll.hidden = !blh2; bll.innerHTML = blh2;
     }
