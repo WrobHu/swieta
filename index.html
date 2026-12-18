@@ -3552,7 +3552,7 @@
     }
     if (n >= HUNT_TOTAL) txt.innerHTML = '<b>Masz wszystkie 7 złotych piłek!</b> Szukanie trwa do 20 grudnia, a Ty już masz złoty kupon.';
     else if (d === 0) txt.innerHTML = '<b>Ostatni dzień szukania złotych piłek!</b> Zostało ' + h + ' godz. ' + m + ' min.';
-    else txt.innerHTML = '<b>Złote piłki tylko do 20 grudnia!</b> Zostało ' + d + ' ' + plDays(d) + ' i ' + h + ' godz., o 4 dni mniej niż do Wigilii.';
+    else txt.innerHTML = '<b>Złote piłki tylko do 20 grudnia!</b> Zostało ' + d + ' ' + plDays(d) + ' i ' + h + ' godz., o 3 dni mniej niż do Wigilii.';
     byId('hdl-d').textContent = d;
     byId('hdl-du').textContent = plDays(d);
     byId('hdl-h').textContent = pad(h);
@@ -3560,7 +3560,7 @@
     byId('hdl-s').textContent = pad(sec % 60);
     note.innerHTML = n >= HUNT_TOTAL ? 'Wszystkie znalezione. Gratulacje!'
       : d === 0 ? '<b>To ostatnie godziny.</b> Po północy złotych piłek nie da się już zbierać.'
-      : 'To <b>4 dni przed Wigilią</b>, więc czasu jest mniej, niż pokazuje licznik do Świąt. Nie zwlekaj!';
+      : 'Szukanie kończy się <b>3 dni przed Wigilią</b>, więc czasu jest mniej, niż pokazuje licznik do Świąt. Nie zwlekaj!';
   }
   renderHuntDue();
   setInterval(function () { if ((currentView === 'start' || currentView === 'szukanie') && !document.hidden) renderHuntDue(); }, 1000);
@@ -4134,7 +4134,7 @@
     if (a.length === 1) return a[0];
     if (a.length === 2) return a[0] + ' i ' + a[1];
     if (a.length === 3) return a[0] + ', ' + a[1] + ' i ' + a[2];
-    return a[0] + ', ' + a[1] + ' i ' + (a.length - 2) + ' inne osoby';
+    return a[0] + ', ' + a[1] + ' i ' + (a.length - 2) + ' ' + plural(a.length - 2, ['inna osoba', 'inne osoby', 'innych osób']);
   }
   function renderHello() {
     var n = visitorName() || 'Gościu', av = byId('hello-av');
@@ -5310,12 +5310,11 @@ function createSafe(opts) {
   var rosterSeen = null, rosterNew = {}, tickerT = 0;
   function renderRoster() {
     var open = !!(gate && gate.open), now = Date.now(), list = [];
-    Object.keys(players).forEach(function (u) {
-      var pp = players[u];
-      if (!pp || !pp.name) return;
-      var j = hasJoined(u);
-      if (!pp.online && !j && u !== myUid) return;
-      list.push({ uid: u, name: pp.name, on: !!pp.online || u === myUid, j: j });
+    var P = people();
+    Object.keys(P.groups).forEach(function (id) {
+      var g = P.groups[id], r = P.rep[id], j = g.some(hasJoined), on = g.indexOf(myUid) !== -1 || g.some(function (u) { return !!players[u].online; });
+      if (!on && !j) return;
+      list.push({ uid: r, name: players[r].name, on: on, j: j });
     });
     if (myUid && visitor && !players[myUid]) list.push({ uid: myUid, name: visitor.name, on: true, j: hasJoined(myUid) });
     var seen = {}, fresh = [];
@@ -5491,9 +5490,41 @@ function createSafe(opts) {
   function noop() {}
   function serverNow() { return Date.now() + offset; }
   function R(path) { return FB.D.ref(FB.db, path); }
+  /* One person, however many phones or browsers they came from. The same name with the same symbol is one
+     account, so every list, every ranking and the final count all of that person's devices as one player.
+     A record without a symbol (an old visit) joins the account of that name when there is exactly one */
+  var ppl = null, pplFor = null;
+  function people() {
+    if (ppl && pplFor === players) return ppl;
+    var byName = {}, pid = {}, groups = {}, rep = {};
+    Object.keys(players).forEach(function (u) { var pp = players[u]; if (pp && pp.name && pp.key) { var n = normName(pp.name); (byName[n] || (byName[n] = {}))[pp.key] = 1; } });
+    Object.keys(players).forEach(function (u) {
+      var pp = players[u];
+      if (!pp || !pp.name) return;
+      var ks = Object.keys(byName[normName(pp.name)] || {}), id = pp.key ? 'k' + pp.key : ks.length === 1 ? 'k' + ks[0] : u;
+      pid[u] = id; (groups[id] || (groups[id] = [])).push(u);
+    });
+    /* the device that stands for the person: this one if it is theirs, else the one on the page now, else the latest seen */
+    Object.keys(groups).forEach(function (id) {
+      rep[id] = groups[id].slice().sort(function (a, b) {
+        return ((b === myUid) - (a === myUid)) || ((players[b].online ? 1 : 0) - (players[a].online ? 1 : 0)) || ((players[b].lastSeen || 0) - (players[a].lastSeen || 0)) || (a < b ? -1 : 1);
+      })[0];
+    });
+    pplFor = players; ppl = { pid: pid, groups: groups, rep: rep };
+    return ppl;
+  }
+  function personOf(u) { return people().pid[u] || u; }
+  function repOf(u) { var P = people(), id = P.pid[u]; return id ? P.rep[id] : u; }
+  function devicesOf(u) { var P = people(), id = P.pid[u]; return id ? P.groups[id] : [u]; }
   function onlineList() {
-    return Object.keys(players).filter(function (u) { return players[u] && players[u].online && players[u].name; })
-      .map(function (u) { return { uid: u, name: players[u].name }; });
+    var seen = {}, out = [];
+    Object.keys(players).forEach(function (u) {
+      if (!players[u] || !players[u].online || !players[u].name) return;
+      var r = repOf(u);
+      if (seen[r]) return;
+      seen[r] = 1; out.push({ uid: r, name: players[r].name });
+    });
+    return out;
   }
   function fbInit() {
     if (!FIREBASE_CONFIG) { renderLobby(); return; }
@@ -6397,7 +6428,7 @@ function createSafe(opts) {
     var session = gameState.session, top = bossTop(session);
     if (!top.length) { toast('Najpierw rozegrajcie turniej.'); return; }
     var allowed = {}, maxH = Object.keys(history || {}).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
-    top.forEach(function (e) { allowed[e.uid] = true; }); allowed[myUid] = true;
+    top.forEach(function (e) { devicesOf(e.uid).forEach(function (u) { allowed[u] = true; }); allowed[e.uid] = true; }); allowed[myUid] = true;
     var round = Math.max(gameState.round || 0, maxH) + 1, upd = {};
     upd.state = { session: session, boss: true, final: true, idx: GAME_ORDER.length, game: game, round: round, roundKey: String(round), startAt: serverNow() + 9000, duration: GAMES[game].dur,
       seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti', at: serverNow(), allowed: allowed, bossUid: myUid, names: top.map(function (e) { return e.name; }) };
@@ -6599,8 +6630,16 @@ function createSafe(opts) {
   function sortedRound(rd, game) {
     var sc = allScores[rd] || {}, low = GAMES[game] && GAMES[game].better === 'low';
     var live = !!(gameState && String(gameState.round) === String(rd) && roundLive(gameState)), hb = history[rd] || (gameState && String(gameState.round) === String(rd) ? gameState : {}), boss = hb.boss ? hb.bossUid : null;
-    return Object.keys(sc).filter(function (u) { return sc[u] && typeof sc[u].score === 'number'; }).map(function (u) { var e = sc[u]; return { uid: u, name: u === boss ? BOSS_NAME : e.name || 'Gość', score: e.score + (live ? 0 : (+e.p || 0)) }; })
-      .sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
+    var best = {}, out = [];
+    Object.keys(sc).filter(function (u) { return sc[u] && typeof sc[u].score === 'number'; }).forEach(function (u) {
+      var e = sc[u], row = { uid: u, name: u === boss ? BOSS_NAME : e.name || 'Gość', score: e.score + (live ? 0 : (+e.p || 0)) };
+      if (u === boss) { out.push(row); return; }
+      /* the same person on two devices in one round: one row, the better score */
+      var id = personOf(u), b = best[id];
+      if (!b) { row.uid = repOf(u); best[id] = row; out.push(row); }
+      else if (low ? row.score < b.score : row.score > b.score) { b.score = row.score; b.name = row.name; }
+    });
+    return out.sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
   }
   function standings(session, skipRd) {
     var tot = {};
@@ -6896,7 +6935,12 @@ function createSafe(opts) {
     var def = GAMES[trainGame], low = def.better === 'low', rows = [];
     Object.keys(players || {}).forEach(function (u) {
       var pl = players[u], t = pl && pl.training && pl.training[trainGame];
-      if (t && typeof t.best === 'number' && pl.name) rows.push({ uid: u, name: pl.name, score: t.best, plays: t.plays || 1 });
+      if (!t || typeof t.best !== 'number' || !pl.name) return;
+      /* one row for a person, with the better result of their devices */
+      var r = repOf(u), old = null;
+      rows.forEach(function (x) { if (x.uid === r) old = x; });
+      if (!old) rows.push({ uid: r, name: players[r].name, score: t.best, plays: t.plays || 1 });
+      else { old.plays += t.plays || 1; if (low ? t.best < old.score : t.best > old.score) old.score = t.best; }
     });
     if (!FB) { var mine = restore('mikolaj-trening-' + trainGame, null); if (mine != null) rows.push({ uid: myUid, name: visitorName() || 'Ty', score: mine, plays: +restore('mikolaj-trening-' + trainGame + '-n', 1) || 1 }); }
     rows.sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
