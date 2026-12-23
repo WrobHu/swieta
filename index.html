@@ -5650,7 +5650,11 @@ function createSafe(opts) {
   }
   function route() {
     var h = location.hash;
-    if (h.indexOf('#kupon-') === 0) { showUnlock(parseCoupon(h)); return; }
+    if (h.indexOf('#kupon-') === 0) {
+      /* a coupon scanned into a tab that still shows the opening screen must not hide behind it */
+      if (!splash.hidden) { splashDone = true; splash.hidden = true; splash.classList.remove('go'); splash.classList.add('rest'); html.classList.remove('booting'); }
+      showUnlock(parseCoupon(h)); return;
+    }
     hideUnlock();
     showView(h.replace('#', '') || 'start');
   }
@@ -7065,7 +7069,7 @@ function createSafe(opts) {
     standings(h.session, rd).forEach(function (e) { prevPts[e.uid] = e.score; });
     st.forEach(function (e) { gains[e.uid] = e.score - (prevPts[e.uid] || 0); });
     byId('res-standings-wrap').hidden = !st.length;
-    byId('res-standings-label').textContent = 'Ranking turnieju po ' + played + ' z ' + GAME_ORDER.length + ' ' + plural(GAME_ORDER.length, ['grze', 'grach', 'grach']);
+    byId('res-standings-label').textContent = 'Ranking turnieju po ' + (played > REGULAR ? 'wszystkich ' + played : played + ' z ' + REGULAR) + ' grach';
     fillRank(byId('res-standings'), st, ptsFmt, 'res-st', played > 1 ? moves : null, gains);
     /* talking points for the break: who leads, who climbed the most, where you are */
     var hl = [], up = null;
