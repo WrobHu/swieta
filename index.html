@@ -1162,7 +1162,7 @@
   html.playing .tabbar-in { pointer-events: none; }
   html.playing .hunt-badge { opacity: 0; pointer-events: none; }
   html.playing .fall-gold { visibility: hidden; pointer-events: none; }
-  html.playing .grain { display: none; }
+  html.playing .grain, html.playing #snow { display: none; }
   html.playing .tb-lights i, html.playing .tab-cup .cup::after, html.playing .live-dot { animation-play-state: paused; }
 
   .hello {
@@ -5580,13 +5580,21 @@ function createSafe(opts) {
     }).catch(noop);
     D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); }).catch(noop);
     if (currentView === 'szukanie') renderSheet();
-    D.onValue(R('players'), function (s) { players = s.val() || {}; playersLoaded = true; renderHello(); renderLobby(); renderPanel(); tryRestore(); }, noop);
-    D.onValue(R('game/gate'), function (s) { gate = s.val(); gateLoaded = true; hostAutoJoin(); renderLobby(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
-    D.onValue(R('joins/' + myUid), function (s) { myJoin = s.val(); syncInGate(); renderLobby(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
+    D.onValue(R('players'), function (s) { players = s.val() || {}; playersLoaded = true; lobbyLater(); tryRestore(); }, noop);
+    D.onValue(R('game/gate'), function (s) { gate = s.val(); gateLoaded = true; hostAutoJoin(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
+    D.onValue(R('joins/' + myUid), function (s) { myJoin = s.val(); syncInGate(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
     D.onValue(R('game/state'), function (s) { gsLoaded = true; onGameState(s.val()); }, noop);
-    D.onValue(D.query(R('game/scores'), D.limitToLast(30)), function (s) { allScores = s.val() || {}; onScores(); }, noop);
+    D.onValue(D.query(R('game/scores'), D.limitToLast(30)), function (s) { scoreSnap = s; onScores(); }, noop);
     D.onValue(R('game/history'), function (s) { history = s.val() || {}; onScores(); }, noop);
   }
+  /* news about the other players redraws the waiting room; while a round is being played that waits until its end */
+  var lobbyDirty = false, scoreSnap = null;
+  function lobbyLater() {
+    if (gameActive) { lobbyDirty = true; return; }
+    lobbyDirty = false; renderHello(); renderLobby(); renderPanel();
+  }
+  /* the newest scores are unpacked only when something is about to show them, not for every single message */
+  function pullScores() { if (scoreSnap) { allScores = scoreSnap.val() || {}; scoreSnap = null; } }
   /* the phone lost the internet: say so, because a round played offline may not be saved. A short hiccup
      (or coming back from another app) stays silent: the pill only shows when the break lasts a moment */
   var netOnce = false, netShown = false, netT = 0, netHideT = 0;
@@ -5632,8 +5640,8 @@ function createSafe(opts) {
     byId('i-am-host').hidden = true;
     moveInd();
     FB.D.onValue(R('attempts'), function (s) { attempts = s.val() || {}; renderPanel(); }, noop);
-    FB.D.onValue(R('joins'), function (s) { allJoins = s.val() || {}; renderLobby(); }, noop);
-    FB.D.onValue(R('safe'), function (s) { var v = s.val(); safeSign = v && v.sign || null; hostAutoJoin(); renderLobby(); }, noop);
+    FB.D.onValue(R('joins'), function (s) { allJoins = s.val() || {}; lobbyLater(); }, noop);
+    FB.D.onValue(R('safe'), function (s) { var v = s.val(); safeSign = v && v.sign || null; hostAutoJoin(); lobbyLater(); }, noop);
     renderLobby();
     if (!silent) toast('Witaj, Yeti! Możesz rozpocząć rundę.');
   }
@@ -5970,7 +5978,7 @@ function createSafe(opts) {
       b.addEventListener('click', function () {
         var local = G.opt.clock() - G.opt.startAt - qi * Q_STEP;
         if (G.picked[qi] != null || local >= Q_ANSWER || G.qi !== qi || G.lockQ === qi) return;
-        G.picked[qi] = i; G.acted = true;
+        G.picked[qi] = i; G.acted = true; saveRoundNote(G, 'q', qi);
         var ok = i === q.c, pts = ok ? quizPot(local) : 0;
         if (!G.opt.practice) {
           /* live: lock in the answer, reveal it only when the time is up for everyone */
@@ -6034,6 +6042,8 @@ function createSafe(opts) {
       var go = i * 5000 + 1300 + G.r() * 2400, f = G.r() < .45 ? go - 420 - G.r() * 700 : 0;
       G.go.push(go); G.fake.push(f > i * 5000 + 700 ? f : 0);
     }
+    var rn = G.opt.practice ? null : roundNote(G.opt);
+    if (rn && Array.isArray(rn.tap)) for (i = 0; i < 6; i++) if (typeof rn.tap[i] === 'number') { G.tap[i] = rn.tap[i]; if (rn.tap[i] >= 1500) G.note[i] = 'Kara 1500 ms'; G.acted = true; }
   };
   function reflexScore(G) { var s = 0; for (var i = 0; i < 6; i++) s += G.tap[i] != null ? G.tap[i] : 1500; return s; }
   POINTER.reflex = function (G, type) {
@@ -6045,6 +6055,7 @@ function createSafe(opts) {
     if (t < G.go[i]) { G.tap[i] = 1500; G.note[i] = 'Za wcześnie!'; pop(G, SW / 2, SH * .62, 'kara 1500 ms', '#ff8b9a'); try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {} }
     else { G.tap[i] = Math.min(1500, Math.max(0, Math.round(t - (G.seen[i] != null ? G.seen[i] : G.go[i])))); pop(G, SW / 2, SH * .62, G.tap[i] + ' ms', '#f2f7f3'); }
     G.score = reflexScore(G);
+    saveRoundNote(G, 'tap', [0, 1, 2, 3, 4, 5].map(function (k) { return G.tap[k] == null ? null : G.tap[k]; }));
   };
   FRAME.reflex = function (G, t) {
     if (t < 0) return;
@@ -6468,7 +6479,7 @@ function createSafe(opts) {
     if (collecting(gameState) || roundLive(gameState)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
     var session = gameState.session, top = bossTop(session);
     if (!top.length) { toast('Najpierw rozegrajcie turniej.'); return; }
-    var allowed = {}, maxH = Object.keys(history || {}).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
+    var allowed = {}, maxH = (pullScores(), Object.keys(history || {})).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
     top.forEach(function (e) { devicesOf(e.uid).forEach(function (u) { allowed[u] = true; }); allowed[e.uid] = true; }); allowed[myUid] = true;
     var round = Math.max(gameState.round || 0, maxH) + 1, upd = {};
     upd.state = { session: session, boss: true, final: true, idx: GAME_ORDER.length, game: game, round: round, roundKey: String(round), startAt: serverNow() + 9000, duration: GAMES[game].dur,
@@ -6520,8 +6531,22 @@ function createSafe(opts) {
     byId(practice ? 'train-lobby' : 'game-lobby').hidden = true;
   }
   var rafGame = 0, endTimer = 0;
+  /* The game runs on a clock that never jumps: the server time is read at the start and then counted by the phone's own
+     steady timer. It is set right again only if the two drift far apart, e.g. after the phone was asleep */
+  function steadyClock(src) {
+    var base = src() - performance.now(), checked = 0;
+    return function () {
+      var p = performance.now();
+      if (Math.abs(p - checked) > 200) { checked = p; var off = src() - base - p; if (Math.abs(off) > 400) base += off; }
+      return base + p;
+    };
+  }
+  /* what was already done in this round, kept on this phone in case the page is reloaded in the middle of it */
+  function roundNote(o) { var v = restore('mikolaj-runda', null); return v && v.r === o.round + ':' + o.seed ? v : null; }
+  function saveRoundNote(g, k, v) { if (g.opt.practice) return; var n = roundNote(g.opt) || { r: g.opt.round + ':' + g.opt.seed }; n[k] = v; store('mikolaj-runda', n); }
   function startGame(opt) {
     cancelAnimationFrame(rafGame); clearTimeout(endTimer);
+    opt.clock = steadyClock(opt.clock);
     placeStage(!!opt.practice && !opt.trial);
     byId('game-results').hidden = true; byId('game-play').hidden = false;
     byId('live-top').hidden = !!opt.practice;
@@ -6534,11 +6559,15 @@ function createSafe(opts) {
       var mineG = G;
       FB.D.get(R('game/scores/' + opt.round + '/' + myUid)).then(function (sn) {
         var v = sn.val(), pv = v && typeof v.score === 'number' ? v.score + (+v.p || 0) : null;
-        if (pv != null && mineG.def.better !== 'low' && !mineG.done) {
+        if (pv != null && mineG.def.better !== 'low') {
           mineG.score += pv; mineG.prior = null; mineG.acted = true;
-          if (mineG.key === 'quiz') mineG.lockQ = Math.floor((mineG.opt.clock() - mineG.opt.startAt) / Q_STEP);
+          if (mineG.key === 'quiz') {   /* the question answered before the reload stays answered; a new one can be played */
+            var nq = Math.floor((mineG.opt.clock() - mineG.opt.startAt) / Q_STEP), rn = roundNote(opt);
+            if (!rn || rn.q == null || rn.q >= nq) mineG.lockQ = nq;
+          }
         } else mineG.prior = pv;
-      }, function () { mineG.prior = null; });
+        if (mineG.done) sendScore(mineG);
+      }, function () { mineG.prior = null; if (mineG.done) sendScore(mineG); });
     } else G.prior = null;
     INIT[opt.game](G);
     gameActive = true; html.classList.add('playing');
@@ -6548,8 +6577,14 @@ function createSafe(opts) {
     var mineE = G;
     endTimer = setTimeout(function () { if (G === mineE && !G.done) { G.now = G.opt.clock(); finishGame(); } }, Math.max(0, opt.startAt + opt.duration + 500 - opt.clock()));
   }
+  function curGame() { return G; }
+  /* leaving the page or locking the phone mid-round: save what is scored so far right away */
+  function flushScore() { if (G && !G.done && !G.opt.practice && (G.sent !== G.score || (G.sentP || 0) !== pendingPts(G))) sendScore(); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushScore(); });
+  window.addEventListener('pagehide', flushScore);
   function pendingPts(G) { var n = 0; if (G.pending) for (var k in G.pending) if (G.pending[k] != null) n += G.pending[k]; return n; }
-  function sendScore() {
+  function sendScore(g) {
+    var G = g || curGame();
     if (!FB || !G || G.opt.practice || !G.acted || G.prior === undefined) return;
     var pend = pendingPts(G), total = G.score + pend;
     G.sent = G.score; G.sentP = pend;
@@ -6563,11 +6598,15 @@ function createSafe(opts) {
     var done = G.tap.filter(function (v) { return v != null; });
     return done.length ? Math.round(done.reduce(function (a, b) { return a + b; }, 0) / done.length) + ' ms' : '—';
   }
-  function frame() {
+  function frame(ts) {
     if (!G || G.done) return;
     /* 3. the stage was measured while its view was still hidden */
     if (G.badSize && stage.parentNode.clientWidth) { G.badSize = false; sizeStage(); }
-    var o = G.opt, now = o.clock(), t = now - o.startAt, dt = G.prev ? Math.min(.05, (now - G.prev) / 1000) : 0, c = sctx;
+    var o = G.opt, now = o.clock(), late = performance.now() - ts;
+    /* a frame that got its turn a few milliseconds late is still drawn for its own moment, so movement stays even.
+       Not in the reflex game, where the measured time must stay exactly as it was */
+    if (G.key !== 'reflex' && late > 0 && late < 60) now = Math.max(G.prev || 0, now - late);
+    var t = now - o.startAt, dt = G.prev ? Math.min(.05, (now - G.prev) / 1000) : 0, c = sctx;
     G.prev = now; G.now = now;
     if (G.key === 'reflex' && G.score === 0) G.score = reflexScore(G);
     drawBg(G.key === 'catch', G.key === 'tower');
@@ -6610,6 +6649,7 @@ function createSafe(opts) {
     var score = G.score;
     if (!o.practice) sendScore();
     gameActive = false; html.classList.remove('playing');
+    setTimeout(function () { if (lobbyDirty) lobbyLater(); }, 200);
     stageUI.innerHTML = '';
     c.fillStyle = 'rgba(2,9,7,.66)'; c.fillRect(0, 0, SW, SH);
     c.textAlign = 'center'; c.fillStyle = '#f2f7f3'; c.font = '800 34px Fraunces, Georgia, serif'; c.fillText('Koniec!', SW / 2, SH * .4);
@@ -6663,13 +6703,14 @@ function createSafe(opts) {
   function onScores() {
     if (scoresT) return;
     scoresT = setTimeout(function () {
-      scoresT = 0;
+      scoresT = 0; pullScores();
       renderLiveTop();
       if (resultsFor && !byId('game-results').hidden) renderResults(resultsFor);
       if ((currentView === 'gra' || currentView === 'turniej') && !byId('game-lobby').hidden) renderLobby();
-    }, 150);
+    }, gameActive ? 330 : 150);
   }
   function sortedRound(rd, game) {
+    pullScores();
     var sc = allScores[rd] || {}, low = GAMES[game] && GAMES[game].better === 'low';
     var live = !!(gameState && String(gameState.round) === String(rd) && roundLive(gameState)), hb = history[rd] || (gameState && String(gameState.round) === String(rd) ? gameState : {}), boss = hb.boss ? hb.bossUid : null;
     var best = {}, out = [];
@@ -6922,7 +6963,7 @@ function createSafe(opts) {
     if (!FB || !isHost) return;
     if (!gsLoaded) { toast('Chwila, łączę się z serwerem gry…'); return; }
     if (!fbConnected) { toast('Telefon nie ma teraz internetu. Poczekaj chwilę i spróbuj jeszcze raz.'); return; }
-    var maxH = Object.keys(history || {}).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
+    var maxH = (pullScores(), Object.keys(history || {})).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
     var game = GAME_ORDER[idx], round = Math.max((gameState && gameState.round) || 0, maxH) + 1, upd = {};
     upd.state = { session: session, idx: idx, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: GAMES[game].dur, seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti' };
     upd['history/' + round] = { session: session, game: game };
@@ -6938,7 +6979,7 @@ function createSafe(opts) {
     if (collecting(st) || roundLive(st)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
     var fresh = !st || !st.session || st.final, idx = fresh ? 0 : st.idx + 1;
     if (idx >= GAME_ORDER.length) return;
-    var maxH = Object.keys(history || {}).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
+    var maxH = (pullScores(), Object.keys(history || {})).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
     var game = GAME_ORDER[idx], round = Math.max((st && st.round) || 0, maxH) + 1;
     /* idx stays on the game before, so „Następna gra” afterwards starts the game that was tried */
     FB.D.set(R('game/state'), { session: fresh ? Date.now().toString(36) : st.session, idx: idx - 1, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: trialDur(game),
@@ -6990,18 +7031,18 @@ function createSafe(opts) {
 
   function drawIcons() {
     var st = gameState, cur = st && st.session && !st.final ? st.idx : -1;
-    byId('tour-list').innerHTML = GAME_ORDER.map(function (k, i) {
+    setHTML(byId('tour-list'), GAME_ORDER.map(function (k, i) {
       var g = GAMES[k], state = i === cur ? (roundLive(st) && !st.trial ? 'Trwa' : 'Ostatnia') : i < cur ? 'Rozegrana' : '';
       return '<li class="tl' + (i === cur ? ' now' : i < cur ? ' done' : '') + (g.bonus ? ' bonus' : '') + '"><span class="tl-n">' + (g.bonus ? '★' : i + 1) + '</span><span class="tl-name">' + g.name + '<small>' + g.time + (g.bonus ? ' · punkty ×' + g.mult : '') + '</small></span>' + (state ? '<span class="tl-state">' + state + '</span>' : '') + '</li>';
-    }).join('') + (!(st && st.boss) ? '' : '<li class="tl boss now"><span class="tl-n tl-yeti">' + YETI_SVG + '</span><span class="tl-name">Finał z Bossem<small>TOP 3 kontra Yeti Śnieżnik · poza punktacją</small></span>' + '<span class="tl-state">' + (roundLive(st) ? 'Trwa' : 'Rozegrany') + '</span></li>');
+    }).join('') + (!(st && st.boss) ? '' : '<li class="tl boss now"><span class="tl-n tl-yeti">' + YETI_SVG + '</span><span class="tl-name">Finał z Bossem<small>TOP 3 kontra Yeti Śnieżnik · poza punktacją</small></span>' + '<span class="tl-state">' + (roundLive(st) ? 'Trwa' : 'Rozegrany') + '</span></li>'));
     var list = byId('game-list');
-    list.innerHTML = GAME_ORDER.map(function (k, i) {
+    setHTML(list, GAME_ORDER.map(function (k, i) {
       var g = GAMES[k], cls = g.bonus ? ' bonus' : '';
       var act = g.bonus ? '<span class="gl-lock">Tylko w turnieju</span>' : '<button type="button" class="tool gl-act gl-train" data-practice="' + k + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"/></svg>Trening</button>';
       if (!g.bonus && hunts('game') && i === HUNT.game % REGULAR && found.indexOf('game') === -1) act += '<button type="button" class="gold-btn gold-sticker gs-game" data-g="game" aria-label="Złota naklejka przy grze">' + GBALL + '</button>';
       return '<li class="gl' + cls + '"><span class="gl-ico" aria-hidden="true">' + g.icon + '<i>' + (g.bonus ? '★' : i + 1) + '</i></span><span class="gl-head"><small>' + (g.bonus ? 'Bonus · ' + g.time + ' · punkty ×' + g.mult : 'Gra ' + (i + 1) + ' · ' + g.time) + '</small><b>' + g.name + '</b></span>' + act +
         '<span class="d">' + g.desc + '</span></li>';
-    }).join('');
+    }).join(''));
   }
   byId('game-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-practice]');
@@ -7013,9 +7054,10 @@ function createSafe(opts) {
   var trainGame = 'catch';
   function renderTraining() {
     var chips = byId('train-chips'), list = GAME_ORDER.filter(function (k) { return !GAMES[k].bonus; });
-    chips.innerHTML = list.map(function (k) { return '<button type="button" role="tab" data-tg="' + k + '" aria-selected="' + (k === trainGame) + '">' + GAMES[k].name + '</button>'; }).join('');
+    var chipsH = list.map(function (k) { return '<button type="button" role="tab" data-tg="' + k + '" aria-selected="' + (k === trainGame) + '">' + GAMES[k].name + '</button>'; }).join(''), chipsNew = chips._h !== chipsH;
+    setHTML(chips, chipsH);
     var sel = chips.querySelector('[aria-selected="true"]');
-    if (sel) chips.scrollLeft = Math.max(0, sel.offsetLeft - chips.offsetLeft - 24);
+    if (sel && (chipsNew || !chips._sc)) chips._sc = chips.clientWidth > 0, chips.scrollLeft = Math.max(0, sel.offsetLeft - chips.offsetLeft - 24);
     var def = GAMES[trainGame], low = def.better === 'low', rows = [];
     Object.keys(players || {}).forEach(function (u) {
       var pl = players[u], t = pl && pl.training && pl.training[trainGame];
@@ -7028,10 +7070,10 @@ function createSafe(opts) {
     });
     if (!FB) { var mine = restore('mikolaj-trening-' + trainGame, null); if (mine != null) rows.push({ uid: myUid, name: visitorName() || 'Ty', score: mine, plays: +restore('mikolaj-trening-' + trainGame + '-n', 1) || 1 }); }
     rows.sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
-    var fmt = trainGame === 'reflex' ? function (n) { return n + ' ms'; } : def.fmt;
-    byId('train-rank').innerHTML = rows.slice(0, 10).map(function (e, i) {
-      return '<li class="' + (e.uid === myUid ? 'me' : '') + '"><span class="pos">' + (i + 1) + '.</span>' + avatarHTML(e.name) + '<span class="tr-nm">' + esc(e.name) + '<small>' + e.plays + ' ' + plural(e.plays, ['trening', 'treningi', 'treningów']) + '</small></span><span class="pts">' + esc(fmt(e.score)) + '</span></li>';
-    }).join('') || '<li class="tr-empty"><span>Nikt jeszcze nie trenował tej gry. Bądź pierwszy!</span></li>';
+    var fmt = trainGame === 'reflex' ? function (n) { return Math.round(n / 6) + ' ms'; } : def.fmt;
+    setHTML(byId('train-rank'), rows.slice(0, 10).map(function (e, i) {
+      return '<li class="' + (e.uid === myUid ? 'me' : '') + '"><span class="pos">' + rankNo(rows, i) + '.</span>' + avatarHTML(e.name) + '<span class="tr-nm">' + esc(e.name) + '<small>' + e.plays + ' ' + plural(e.plays, ['trening', 'treningi', 'treningów']) + '</small></span><span class="pts">' + esc(fmt(e.score)) + '</span></li>';
+    }).join('') || '<li class="tr-empty"><span>Nikt jeszcze nie trenował tej gry. Bądź pierwszy!</span></li>');
   }
   byId('train-chips').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tg]'); if (!b) return;
@@ -7107,7 +7149,7 @@ function createSafe(opts) {
       var bll = byId('boss-launch-lobby'), blh2 = st && st.final && !roundLive(st) ? bossLaunchHTML() : '';
       bll.hidden = !blh2; bll.innerHTML = blh2;
     }
-    var stl = st && st.session ? standings(st.session) : [];
+    var stl = st && st.session ? standings(st.session, roundLive(st) && !st.boss ? st.round : null) : [];
     byId('standings-card').querySelector('.card-label').textContent = st && st.final ? 'Ranking końcowy' : 'Ranking turnieju';
     sc.hidden = !stl.length;
     fillRank(byId('standings'), stl, ptsFmt, 'lobby');
