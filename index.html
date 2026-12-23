@@ -970,6 +970,25 @@
   .gift-no { font: 900 clamp(96px, 34vw, 140px)/.95 var(--display) !important; letter-spacing: -.03em; color: var(--ink) !important; }
   .gift-no-for { font-size: 17px !important; }
   .gift-no-for b { color: var(--ink); }
+  /* 3D prizes: on the opened gold coupon and under the final podium */
+  .p3d { position: relative; min-width: 0; }
+  .p3d canvas, .p3d img { filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .3)); }
+  .p3d > img.flat { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .reward-3d { align-self: stretch; display: grid; grid-template-columns: 1fr 88px; gap: 6px; height: clamp(190px, 34vh, 260px); margin: 4px 0 2px; }
+  .prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .prize {
+    grid-column: 1 / -1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 10px 14px; border-radius: 16px; text-align: center;
+    border: 1px solid var(--line); background: radial-gradient(90% 70% at 50% 34%, rgba(242, 247, 243, .13), rgba(242, 247, 243, .03));
+  }
+  .prize.one-col { grid-column: auto; }
+  .prize.first { border-color: rgba(240, 195, 90, .55); background: radial-gradient(90% 70% at 50% 34%, rgba(240, 195, 90, .26), rgba(240, 195, 90, .05)); }
+  .prize-3d { align-self: stretch; display: flex; gap: 6px; height: 150px; }
+  .prize.first .prize-3d { height: 170px; }
+  .prize-3d .p3d { flex: 1 1 0; }
+  .prize-no { font: 700 13px/1.2 var(--score); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .prize-who { max-width: 100%; font: 900 22px/1.12 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+  .one-col .prize-who { font-size: 18px; }
+  .prize-what { font-size: 15px; line-height: 1.4; color: var(--mist); text-wrap: balance; }
 
 
   /* ---------- app shell: boot splash, views, tab bar ---------- */
@@ -2636,6 +2655,7 @@
         <div class="boss-launch" id="boss-launch-res" hidden></div>
         <div class="res-hl" id="res-hl" hidden></div>
         <div class="podium" id="podium"></div>
+        <div class="prizes" id="res-prizes" hidden></div>
         <div id="res-standings-wrap" class="res-ranking" hidden><p class="card-label" id="res-standings-label">Ranking turnieju</p><ol class="rank" id="res-standings"></ol></div>
         <div class="res-next-game" id="res-nextgame" hidden></div>
         <p class="card-label" id="rank-label" hidden>Wyniki tej gry</p>
@@ -3103,6 +3123,16 @@
     s: [{ name: 'Słoik gorącej czekolady z piankami', desc: 'Kakao, czekolada i pianki zamknięte w słoiku z kokardką. Zalej gorącym mlekiem i ogrzej się po polowaniu.' }],
     z: [{ name: 'Zestaw słodyczy', desc: 'Słodka nagroda za komplet 7 złotych piłek. Odbierz ją u Huberta.' }]
   };
+  /* what waits in the gold coupon, by person (the names themselves are not written here); anybody else sees the general text above */
+  var GOLD_PRIZE = { '85be82ca': 'grinch', 'f417dee7': 'reeses', '7dc9c388': 'biscoff' };
+  var GOLD_TEXT = {
+    grinch: 'Cukrowa laska z\u00a0Grinchem i\u00a0rurka Smarties',
+    reeses: 'Reese’s Big Cup i\u00a0rurka Smarties',
+    biscoff: 'Lotus Biscoff i\u00a0rurka Smarties'
+  };
+  /* the tournament: places 1–3, and one more prize for when a tie leaves four people on the podium */
+  var CUP_PRIZE = ['baileys', 'milka', 'mms'], CUP_SPARE = 'lentilky';
+  var CUP_TEXT = { baileys: 'Baileys Creams', milka: 'Milka Nussini', mms: 'M&M’s Peanut', lentilky: 'Lentilky' };
   /* every hiding place: its tab, how hard it is (rank), a text for Mikołaj and a hint; hints exist for a visitor's five easiest balls only */
   var SPOT_INFO = {
     sky: { tab: 'any', rank: 1, admin: 'Złota piłka, która co 15–25 s spada z nieba na dowolnej zakładce. Trzeba ją złapać palcem.', hint: 'Co jakiś czas z nieba spada złota piłka. Złap ją palcem.' },
@@ -4066,7 +4096,31 @@
     return { ok: !!name && couponCode(m[1], m[2]) === m[3], tier: m[1], name: name, code: m[3] };
   }
   function rewardFor(c) { var pool = REWARDS[c.tier]; return pool[parseInt(c.code.slice(0, 4), 16) % pool.length]; }
+  /* ---------- 3D prizes: the viewer and its pictures load only when a prize is about to be shown ---------- */
+  var prizeLib = null, prizeViews = { coupon: [], cup: [] };
+  function loadPrizes(ids) {
+    if (!prizeLib) prizeLib = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = 'nagrody/nagrody3d.js'; s.onload = ok; s.onerror = function () { prizeLib = null; no(); };
+      document.head.appendChild(s);
+    });
+    if (ids) prizeLib.then(function () { window.Nagrody3D.wczytajWczesniej(ids); }).catch(noop);
+    return prizeLib;
+  }
+  function dropPrizes(where) { prizeViews[where].forEach(function (v) { v.off = true; if (v.view) v.view.usun(); }); prizeViews[where] = []; }
+  function putPrize(where, el, id, fill) {
+    var v = { off: false, view: null };
+    prizeViews[where].push(v);
+    function flat() {   /* no 3D here: a still picture of the same thing; without the picture the name is enough */
+      if (v.off) return;
+      var im = new Image(); im.className = 'flat'; im.alt = ''; im.onerror = function () { im.remove(); };
+      im.src = 'nagrody/' + id + '-3d.webp'; el.textContent = ''; el.appendChild(im);
+    }
+    loadPrizes().then(function () { if (!v.off) v.view = window.Nagrody3D.pokaz(el, id, { wypelnienie: fill }); }).catch(flat);
+  }
+  function goldPrize(c) { return c.tier === 'z' ? GOLD_PRIZE[fnv(SALT + '|nagroda|' + normName(c.name))] : null; }
   function showUnlock(c) {
+    dropPrizes('coupon');
     current = c;
     closeSheet();
     unlock.hidden = false;
@@ -4082,6 +4136,13 @@
     }
     eb.textContent = { b: 'Brązowy kupon · 3 z 7 piłek', s: 'Srebrny kupon · 5 z 7 piłek', z: 'Złoty kupon · 7 z 7 piłek' }[c.tier];
     title.textContent = c.name;
+    if (c.tier === 'z') {   /* the hunt is over and only gold coupons were won: a parcel to open, with the prize inside */
+      sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. W paczce czeka nagroda.';
+      var pz = goldPrize(c);
+      if (pz) loadPrizes([pz, 'rurka']).catch(noop);
+      showGift();
+      return;
+    }
     sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. Wręcz prezent o tym numerze.';
     ubody.innerHTML = '<div class="reward gift-no-card ' + c.tier + '"><span class="reward-chip">' + { b: 'Brązowy kupon', s: 'Srebrny kupon', z: 'Złoty kupon' }[c.tier] + '</span>' +
       '<p class="gift-no-label">Prezent nr</p><p class="gift-no">' + GIFT_NO[c.tier] + '</p><p class="gift-no-for">dla: <b></b></p></div>';
@@ -4106,10 +4167,13 @@
   function openBigGift(g) {
     var c = current, rw = rewardFor(c), r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     function reveal() {
+      if (current !== c) return;   /* closed in the meantime */
+      var pz = goldPrize(c);
       ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">' + { b: 'Brązowa nagroda', s: 'Srebrna nagroda', z: 'Złota nagroda' }[c.tier] + '</span>' +
-        '<h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
-      byId('reward-name').textContent = rw.name;
-      byId('reward-desc').textContent = rw.desc;
+        (pz ? '<div class="reward-3d"><div class="p3d"></div><div class="p3d"></div></div>' : '') + '<h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
+      byId('reward-name').textContent = pz ? GOLD_TEXT[pz] : rw.name;
+      byId('reward-desc').textContent = pz ? 'Za komplet 7 złotych piłek.' : rw.desc;
+      if (pz) { var slots = ubody.querySelectorAll('.p3d'); putPrize('coupon', slots[0], pz, .9); putPrize('coupon', slots[1], 'rurka', .8); }
       byId('unlock-sub').textContent = 'Wesołych Świąt!';
       if (!still) {
         ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.7) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: SPRING });
@@ -4133,6 +4197,7 @@
     unlock.hidden = true;
     document.documentElement.style.overflow = '';
     current = null;
+    dropPrizes('coupon');
     setTimeout(flushPending, 50);
   }
   /* =================================================================== visitor, splash and views */
@@ -6823,11 +6888,38 @@ function createSafe(opts) {
       g.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.25)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 900 + Math.min(i, 8) * 60, easing: OUT, fill: 'backwards' });
     });
   }
+  /* prizes for places 1–3; people with the same score share what their places would get */
+  function cupGroups(st) {
+    var out = [];
+    for (var i = 0, j; i < st.length && i < 3; i = j) {
+      for (j = i; j < st.length && st[j].score === st[i].score;) j++;
+      out.push({ place: i + 1, who: st.slice(i, j), ids: CUP_PRIZE.slice(i, j).concat(j > 3 ? [CUP_SPARE] : []) });
+    }
+    return out;
+  }
+  function renderPrizes(st) {
+    var el = byId('res-prizes'), gr = st ? cupGroups(st) : [];
+    var h = gr.map(function (g, k) {
+      var tie = g.who.length > 1;
+      return '<div class="prize' + (k ? '' : ' first') + (k && gr.length === 3 && gr[2].who.length === 1 ? ' one-col' : '') + '"><div class="prize-3d">' + g.ids.map(function (id) { return '<div class="p3d" data-p="' + id + '"></div>'; }).join('') + '</div>' +
+        '<p class="prize-no">' + (tie ? 'Remis na ' + g.place + '. miejscu' : g.place + '. miejsce') + '</p><p class="prize-who">' + esc(namesOf(g.who)) + '</p>' +
+        '<p class="prize-what">' + namesOf(g.ids.map(function (id) { return { name: esc(CUP_TEXT[id]) }; })) + (tie ? ' do podziału' : '') + '</p></div>';
+    }).join('');
+    el.hidden = !h;
+    if (el._h === h) return;
+    dropPrizes('cup'); setHTML(el, h);
+    Array.prototype.forEach.call(el.querySelectorAll('.p3d'), function (d) { putPrize('cup', d, d.getAttribute('data-p'), .9); });
+    if (!still) Array.prototype.forEach.call(el.children, function (d, i) {
+      d.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 250 + i * 160, easing: OUT, fill: 'backwards' });
+    });
+  }
   function renderResults(rd) {
     var h = history[rd] || (gameState && gameState.round == rd ? gameState : null);
     if (!h) return;
     var def = GAMES[h.game], list = sortedRound(rd, h.game), idx = GAME_ORDER.indexOf(h.game);
     byId('boss-launch-res').hidden = true;
+    renderPrizes(null);
+    if (!h.boss && idx === GAME_ORDER.length - 1) loadPrizes(CUP_PRIZE).catch(noop);   /* the break before the final ranking */
     if (h.boss) {   /* the Boss finale: did anybody beat Yeti? */
       var low = def.better === 'low', yeti = list.filter(function (e) { return e.uid === h.bossUid; })[0];
       var beat = list.filter(function (e) { return e.uid !== h.bossUid && yeti && (low ? e.score < yeti.score : e.score > yeti.score); });
@@ -6912,6 +7004,7 @@ function createSafe(opts) {
     var champs = winnersOf(st);
     byId('res-title').textContent = !st.length ? 'Turniej bez wyników' : champs.length > 1 ? 'Mistrzowie Świąt: ' + namesOf(champs) + '!' : 'Mistrz Świąt: ' + st[0].name + '!';
     setHTML(byId('podium'), podiumHTML(st, fmt));
+    renderPrizes(st);
     byId('rank-label').hidden = false; byId('rank-label').textContent = 'Ranking końcowy';
     byId('res-hl').hidden = true; byId('res-nextgame').hidden = true;
     fillRank(byId('rank'), st, fmt, 'final');
@@ -6950,6 +7043,7 @@ function createSafe(opts) {
     byId('res-label').textContent = 'Trening · ' + def.name;
     byId('res-title').textContent = 'Twój wynik: ' + def.fmt(score);
     setHTML(byId('podium'), '');
+    renderPrizes(null);
     byId('rank')._h = null; byId('rank').innerHTML = '<li class="me"><span class="pos">★</span><span>Twój najlepszy trening</span><span class="pts">' + esc(def.fmt(best)) + '</span></li>';
     unfoldRank(byId('rank'));
     byId('res-standings-wrap').hidden = true;
