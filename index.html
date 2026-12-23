@@ -975,6 +975,18 @@
   .p3d canvas, .p3d img { filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .3)); }
   .p3d > img.flat { display: block; width: 100%; height: 100%; object-fit: contain; }
   .reward-3d { align-self: stretch; display: grid; grid-template-columns: 1fr 88px; gap: 6px; height: clamp(190px, 34vh, 260px); margin: 4px 0 2px; }
+  /* the live draw: a strip of prizes slides past the pointer and stops on the drawn one */
+  .reward.draw { min-height: calc(clamp(190px, 34vh, 260px) + 176px); justify-content: center; gap: 16px; }
+  .reel { position: relative; align-self: stretch; margin: 0 -20px; height: 176px; overflow: hidden; background: rgba(13, 42, 34, .07); box-shadow: inset 0 1px 0 rgba(13, 42, 34, .1), inset 0 -1px 0 rgba(13, 42, 34, .1); }
+  .reel-strip { display: flex; width: max-content; height: 100%; will-change: transform; }
+  .reel-strip span { flex: none; width: 124px; height: 100%; padding: 22px 11px; }
+  .reel-strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .reel::before, .reel::after { content: ""; position: absolute; z-index: 1; left: 50%; margin-left: -10px; border: 10px solid transparent; }
+  .reel::before { top: 0; border-top-color: var(--berry); border-bottom-width: 0; }
+  .reel::after { bottom: 0; border-bottom-color: var(--berry); border-top-width: 0; }
+  .reward .draw-msg { font-size: 16px; text-wrap: balance; }
+  .reward.draw .cta, .reward.draw .tool { margin-top: 4px; }
+  .reward.draw .tool { color: var(--ink); border-color: rgba(13, 42, 34, .3); background: rgba(13, 42, 34, .06); }
   .prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
   .prize {
     grid-column: 1 / -1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 10px 14px; border-radius: 16px; text-align: center;
@@ -1946,7 +1958,7 @@
 <div class="modal-back" id="host-modal" hidden>
   <form class="modal" id="host-form">
     <h2>Kod Mikołaja</h2>
-    <p>Rundę dla wszystkich może rozpocząć tylko Mikołaj. Wpisz tajny kod.</p>
+    <p>Rundy i losowanie nagród uruchamia tylko Mikołaj. Wpisz tajny kod.</p>
     <input class="field" id="host-code" name="host-code" type="password" autocomplete="off" maxlength="40" required>
     <div class="actions"><button type="button" class="tool quiet" id="host-cancel">Anuluj</button><button class="cta wide" type="submit">Sprawdź</button></div>
     <p class="pin-err" id="host-err" role="alert"></p>
@@ -2675,6 +2687,7 @@
       <p class="vlead">Kto jest na stronie, kto ile znalazł i kto próbował złamać Twój kod.</p>
     </header>
     <div class="layer gutter"><div class="card"><p class="card-label">Teraz na stronie</p><div class="people" id="panel-online"></div></div></div>
+    <div class="layer gutter"><div class="card"><p class="card-label">Losowanie za złote piłki</p><p class="hint-note">Zeskanuj złoty kupon tym telefonem i stuknij w paczkę. Każda nagroda wypada tylko raz.</p><ul class="plist" id="panel-draw"></ul><div class="actions"><button type="button" class="tool quiet host-danger" id="draw-reset">Wyczyść losowanie</button></div></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Próby złamania kodu</p><ul class="plist" id="panel-attempts"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Goście i złote piłki</p><p class="hint-note">Każdy gość ma własne 7 kryjówek z 22 możliwych: 3 łatwe, 2 średnie i 2 trudne. Stuknij osobę, żeby zobaczyć, gdzie ma swoje piłki.</p><ul class="plist" id="panel-players"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Wszystkie możliwe kryjówki</p><ol class="spot-list" id="panel-spots"></ol></div></div>
@@ -3123,8 +3136,9 @@
     s: [{ name: 'Słoik gorącej czekolady z piankami', desc: 'Kakao, czekolada i pianki zamknięte w słoiku z kokardką. Zalej gorącym mlekiem i ogrzej się po polowaniu.' }],
     z: [{ name: 'Zestaw słodyczy', desc: 'Słodka nagroda za komplet 7 złotych piłek. Odbierz ją u Huberta.' }]
   };
-  /* what waits in the gold coupon, by person (the names themselves are not written here); anybody else sees the general text above */
-  var GOLD_PRIZE = { '85be82ca': 'grinch', 'f417dee7': 'reeses', '7dc9c388': 'biscoff' };
+  /* gold coupons: these people draw one prize each from the pool, live, when Hubert scans the coupon (no names here, only their short codes);
+     anybody else sees the general text above */
+  var GOLD_KEYS = ['7dc9c388', '85be82ca', 'f417dee7'], GOLD_POOL = ['grinch', 'reeses', 'biscoff'];
   var GOLD_TEXT = {
     grinch: 'Cukrowa laska z\u00a0Grinchem i\u00a0rurka Smarties',
     reeses: 'Reese’s Big Cup i\u00a0rurka Smarties',
@@ -4056,7 +4070,7 @@
         '<p class="coupon-for">dla</p><p class="coupon-name" id="coupon-name"></p>' +
         '<p class="coupon-lvl" aria-label="Znalezione złote piłki: ' + n + ' z ' + HUNT_TOTAL + '">' + dots + '<span>' + n + ' z ' + HUNT_TOTAL + ' piłek</span></p>' +
         '<div class="coupon-qr" id="coupon-qr"></div>' +
-        '<p class="coupon-text">Pokaż ten kod Hubertowi w Święta. Po zeskanowaniu zobaczy, który prezent jest Twój.</p>' +
+        '<p class="coupon-text">Pokaż ten kod Hubertowi w Święta. ' + (tier === 'z' ? 'Po zeskanowaniu wylosujesz nagrodę.' : 'Po zeskanowaniu zobaczy, który prezent jest Twój.') + '</p>' +
         '<div class="coupon-foot"><div class="coupon-meta"><span class="coupon-no">Nr ' + cp.code + '</span>' +
         '<span class="coupon-date">Wydany ' + (isNaN(when) ? '' : when.toLocaleDateString('pl-PL', DATE_FMT)) + '</span></div>' + COUPON_STAMP + '</div>' +
       '</div>';
@@ -4118,7 +4132,93 @@
     }
     loadPrizes().then(function () { if (!v.off) v.view = window.Nagrody3D.pokaz(el, id, { wypelnienie: fill }); }).catch(flat);
   }
-  function goldPrize(c) { return c.tier === 'z' ? GOLD_PRIZE[fnv(SALT + '|nagroda|' + normName(c.name))] : null; }
+  /* ---------- the live draw for gold coupons ----------
+     The result is kept in the database next to the tournament history (only the host may write there, everybody may read),
+     so a prize never comes up twice and scanning the same coupon again shows the same prize. */
+  var DRAW = 'nagrody', draws = {}, drawsReady = false, hostChecked = false, fbDown = false;
+  function goldKey(name) { return fnv(SALT + '|nagroda|' + normName(name)); }
+  function inDraw(c) { return c.tier === 'z' && GOLD_KEYS.indexOf(goldKey(c.name)) !== -1; }
+  function drawPool(d, me) { return GOLD_POOL.filter(function (id) { return !Object.keys(d || {}).some(function (k) { return k !== me && d[k] && d[k].p === id; }); }); }
+  function anyOf(n) { var a = new Uint32Array(1); crypto.getRandomValues(a); return Math.floor(a[0] / 4294967296 * n); }
+  function drawWhen(at) { var d = new Date(at); return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) + ' o ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); }
+  function within(ms, pr) { return Promise.race([pr, new Promise(function (ok, no) { setTimeout(function () { no(new Error('czas')); }, ms); })]); }
+  function drawReady(key) {
+    return new Promise(function (ok, no) {
+      (function look() { if (draws[key] || (drawsReady && hostChecked)) ok(); else if (fbDown) no(new Error('baza')); else setTimeout(look, 100); })();
+    });
+  }
+  function drawPrize(c, key) {
+    return FB.D.runTransaction(R('game/history/' + DRAW), function (d) {
+      d = d || {};
+      var pool = drawPool(d, key);
+      if (d[key] || !pool.length) return undefined;   /* already drawn, or nothing left */
+      d[key] = { p: pool[anyOf(pool.length)], n: c.name, at: serverNow() };
+      return d;
+    }, { applyLocally: false }).then(function (r) {
+      var d = r.snapshot.val() || {};
+      return d[key] ? { p: d[key].p, at: d[key].at, fresh: r.committed, pool: drawPool(d, key) } : null;
+    });
+  }
+  function drawStage(c) {
+    var key = goldKey(c.name);
+    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><p class="draw-msg">Łączę się z losowaniem…</p></div>';
+    within(10000, drawReady(key)).then(function () {
+      if (current !== c) return;
+      if (draws[key]) { showPrize(c, draws[key].p, draws[key].at); return; }
+      if (!isHost) { drawNote(c, 'host'); return; }
+      return within(10000, drawPrize(c, key)).then(function (r) {
+        if (current !== c) return;
+        if (!r) drawNote(c, 'empty');
+        else if (r.fresh) spinReel(c, r);
+        else showPrize(c, r.p, r.at);
+      });
+    }).catch(function () { if (current === c) drawNote(c, 'net'); });
+  }
+  function drawNote(c, kind) {
+    var t = {
+      host: ['Losowanie uruchamia Hubert', 'Pokaż mu ten kupon. Po zeskanowaniu jego telefonem nagroda się wylosuje.', 'Jestem Hubertem'],
+      net: ['Nie ma połączenia', 'Sprawdź internet i spróbuj jeszcze raz.', 'Spróbuj jeszcze raz'],
+      empty: ['Pula jest pusta', 'Wszystkie nagrody są już rozlosowane.', '']
+    }[kind];
+    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><h3>' + t[0] + '</h3><p class="draw-msg">' + t[1] + '</p>' + (t[2] ? '<button type="button" class="tool" id="draw-act">' + t[2] + '</button>' : '') + '</div>';
+    if (t[2]) byId('draw-act').addEventListener('click', function () { if (kind === 'host') openHost(); else drawStage(c); });
+  }
+  function spinReel(c, r) {
+    var n = r.pool.length, STOP = 24, W = 124;
+    if (still || n < 2) { showPrize(c, r.p, 0, n < 2); return; }
+    /* the draw is already decided; the strip is laid out so that the drawn prize is the one under the pointer */
+    var shift = (STOP - r.pool.indexOf(r.p)) % n, cells = '';
+    for (var i = 0; i < STOP + 4; i++) cells += '<span><img alt="" src="nagrody/' + r.pool[((i - shift) % n + n) % n] + '-3d.webp"></span>';
+    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><div class="reel" role="img" aria-label="Trwa losowanie"><div class="reel-strip">' + cells + '</div></div><p class="draw-msg">Losuję jedną z ' + n + ' nagród…</p></div>';
+    var reel = ubody.querySelector('.reel'), strip = reel.firstChild, at = reel.clientWidth / 2 - STOP * W - W / 2, off = (anyOf(1000) / 1000 - .5) * W * .62;
+    function tr(x) { return 'translate3d(' + x.toFixed(1) + 'px, 0, 0)'; }
+    strip.style.transform = tr(0);
+    var pics = Array.prototype.slice.call(strip.querySelectorAll('img'), 0, n).map(function (im) { return im.decode ? im.decode().catch(noop) : null; });
+    Promise.race([Promise.all(pics), new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function () {
+      if (current !== c) return;
+      strip.style.transform = tr(at);
+      strip.animate([{ transform: tr(0) }, { transform: tr(at + off) }], { duration: 5600, easing: 'cubic-bezier(.13,.62,.12,1)', fill: 'forwards' }).onfinish = function () {
+        strip.animate([{ transform: tr(at + off) }, { transform: tr(at) }], { duration: 420, delay: 160, easing: 'ease-in-out', fill: 'both' }).onfinish = function () {
+          setTimeout(function () { if (current === c) showPrize(c, r.p, 0); }, 260);
+        };
+      };
+    });
+  }
+  /* the prize itself, in 3D; `at`: it was drawn earlier */
+  function showPrize(c, id, at, last) {
+    dropPrizes('coupon');
+    ubody.innerHTML = '<div class="reward z"><span class="reward-chip">Wylosowana nagroda</span><div class="reward-3d"><div class="p3d"></div><div class="p3d"></div></div><h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
+    byId('reward-name').textContent = GOLD_TEXT[id] || '';
+    byId('reward-desc').textContent = at ? 'Wylosowane ' + drawWhen(at) + '.' : last ? 'Ostatnia nagroda z puli.' : 'Za komplet 7 złotych piłek.';
+    byId('unlock-sub').textContent = 'Wesołych Świąt!';
+    var slots = ubody.querySelectorAll('.p3d');
+    putPrize('coupon', slots[0], id, .9); putPrize('coupon', slots[1], 'rurka', .8);
+    if (still) return;
+    ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: SPRING });
+    if (at) return;
+    var q = ubody.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + 150, cols = ['#f0c35a', '#fff4c7', '#cf2e45', '#dcee4e', '#ffffff'];
+    shards(x, y, cols); setTimeout(function () { shards(x - 80, y + 20, cols); shards(x + 80, y + 20, cols); }, 160);
+  }
   function showUnlock(c) {
     dropPrizes('coupon');
     current = c;
@@ -4137,9 +4237,12 @@
     eb.textContent = { b: 'Brązowy kupon · 3 z 7 piłek', s: 'Srebrny kupon · 5 z 7 piłek', z: 'Złoty kupon · 7 z 7 piłek' }[c.tier];
     title.textContent = c.name;
     if (c.tier === 'z') {   /* the hunt is over and only gold coupons were won: a parcel to open, with the prize inside */
-      sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. W paczce czeka nagroda.';
-      var pz = goldPrize(c);
-      if (pz) loadPrizes([pz, 'rurka']).catch(noop);
+      var dr = inDraw(c);
+      sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. W paczce czeka ' + (dr ? 'losowanie.' : 'nagroda.');
+      if (dr) {
+        loadPrizes(GOLD_POOL.concat('rurka')).catch(noop);
+        GOLD_POOL.forEach(function (id) { new Image().src = 'nagrody/' + id + '-3d.webp'; });
+      }
       showGift();
       return;
     }
@@ -4168,12 +4271,11 @@
     var c = current, rw = rewardFor(c), r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     function reveal() {
       if (current !== c) return;   /* closed in the meantime */
-      var pz = goldPrize(c);
+      if (inDraw(c)) { drawStage(c); return; }
       ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">' + { b: 'Brązowa nagroda', s: 'Srebrna nagroda', z: 'Złota nagroda' }[c.tier] + '</span>' +
-        (pz ? '<div class="reward-3d"><div class="p3d"></div><div class="p3d"></div></div>' : '') + '<h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
-      byId('reward-name').textContent = pz ? GOLD_TEXT[pz] : rw.name;
-      byId('reward-desc').textContent = pz ? 'Za komplet 7 złotych piłek.' : rw.desc;
-      if (pz) { var slots = ubody.querySelectorAll('.p3d'); putPrize('coupon', slots[0], pz, .9); putPrize('coupon', slots[1], 'rurka', .8); }
+        '<h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
+      byId('reward-name').textContent = rw.name;
+      byId('reward-desc').textContent = rw.desc;
       byId('unlock-sub').textContent = 'Wesołych Świąt!';
       if (!still) {
         ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.7) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: SPRING });
@@ -5366,6 +5468,7 @@ function createSafe(opts) {
   var autoJoinFor = '';
   function hostAutoJoin() {
     if (!FB || !isHost || !safeSign || !gate || !gate.open || !gate.id || joinedNow() || autoJoinFor === gate.id) return;
+    if (!visitor && !unlock.hidden) return;   /* a browser opened only to scan a coupon is not a player */
     autoJoinFor = gate.id;
     FB.D.set(R('joins/' + myUid), { sign: safeSign, gate: gate.id, name: visitorName() || 'Yeti', at: FB.D.serverTimestamp() }).catch(function () { autoJoinFor = ''; });
   }
@@ -5605,7 +5708,7 @@ function createSafe(opts) {
     return out;
   }
   function fbInit() {
-    if (!FIREBASE_CONFIG) { renderLobby(); return; }
+    if (!FIREBASE_CONFIG) { fbDown = true; renderLobby(); return; }
     var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]).then(function (m) {
       var app = m[0].initializeApp(FIREBASE_CONFIG);
@@ -5617,7 +5720,7 @@ function createSafe(opts) {
       });
     }).catch(function (e) {
       if (window.console) console.warn('Gra na żywo niedostępna:', e && e.message);
-      FB = null; renderLobby();
+      FB = null; fbDown = true; renderLobby();
     });
   }
   function fbStart() {
@@ -5643,14 +5746,19 @@ function createSafe(opts) {
       if (added) { store('mikolaj-zlote', found); updateBadge(false); if (currentView === 'szukanie') renderSheet(); }
       syncFound();
     }).catch(noop);
-    D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); }).catch(noop);
+    D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); hostChecked = true; }).catch(noop);
     if (currentView === 'szukanie') renderSheet();
     D.onValue(R('players'), function (s) { players = s.val() || {}; playersLoaded = true; lobbyLater(); tryRestore(); }, noop);
     D.onValue(R('game/gate'), function (s) { gate = s.val(); gateLoaded = true; hostAutoJoin(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
     D.onValue(R('joins/' + myUid), function (s) { myJoin = s.val(); syncInGate(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
     D.onValue(R('game/state'), function (s) { gsLoaded = true; onGameState(s.val()); }, noop);
     D.onValue(D.query(R('game/scores'), D.limitToLast(30)), function (s) { scoreSnap = s; onScores(); }, noop);
-    D.onValue(R('game/history'), function (s) { history = s.val() || {}; onScores(); }, noop);
+    D.onValue(R('game/history'), function (s) {
+      var v = s.val() || {};
+      draws = v[DRAW] || {}; delete v[DRAW]; drawsReady = true;
+      history = v; onScores();
+      if (currentView === 'panel') renderPanel();
+    }, noop);
   }
   /* news about the other players redraws the waiting room; while a round is being played that waits until its end */
   var lobbyDirty = false, scoreSnap = null;
@@ -5727,7 +5835,11 @@ function createSafe(opts) {
     if (Date.now() < lockUntil) { err.textContent = 'Psotek trzyma klawiaturę jeszcze ' + Math.ceil((lockUntil - Date.now()) / 1000) + ' s.'; return; }
     if (!FB) { err.textContent = 'Kod działa tylko na stronie wrobhu.github.io/swieta, z połączeniem z internetem.'; return; }
     err.textContent = 'Sprawdzam…';
-    FB.D.set(R('hosts/' + myUid), code).then(function () { closeHost(); becomeHost(false); }, function () { wrongCode(code); });
+    FB.D.set(R('hosts/' + myUid), code).then(function () {
+      var cp = !unlock.hidden && current && current.ok && inDraw(current) ? current : null;   /* the code was typed on a scanned coupon: go on with its draw */
+      closeHost(); becomeHost(!!cp);
+      if (cp) drawStage(cp);
+    }, function () { wrongCode(code); });
   });
   function wrongCode(code) {
     tries++;
@@ -7108,7 +7220,9 @@ function createSafe(opts) {
     if (roundLive(gameState)) { toast('Poczekaj, aż skończy się runda.'); return; }
     if (!resetReady) { resetReady = true; b.textContent = 'Na pewno? Stuknij jeszcze raz'; setTimeout(function () { resetReady = false; b.textContent = 'Resetuj turniej'; }, 4000); return; }
     resetReady = false; b.textContent = 'Resetuję…'; b.disabled = true;
-    Promise.all([FB.D.update(R('game'), { state: null, gate: null, history: null }), FB.D.set(R('safe'), null), FB.D.set(R('joins'), null)]).then(function () {
+    var wipe = { state: null, gate: null };
+    Object.keys(history || {}).forEach(function (k) { wipe['history/' + k] = null; });   /* the prize draw lives next to the rounds and stays */
+    Promise.all([FB.D.update(R('game'), wipe), FB.D.set(R('safe'), null), FB.D.set(R('joins'), null)]).then(function () {
       b.disabled = false; b.textContent = 'Resetuj turniej'; autoJoinFor = '';
       if (!gameActive) { byId('game-results').hidden = true; byId('game-play').hidden = true; byId('game-lobby').hidden = false; resultsFor = 0; }
       renderLobby();
@@ -7272,6 +7386,15 @@ function createSafe(opts) {
     if (d < 86400) return Math.floor(d / 3600) + ' godz. temu';
     return new Date(ts).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
   }
+  var drawWipe = false;
+  byId('draw-reset').addEventListener('click', function () {
+    var b = byId('draw-reset');
+    if (!FB || !isHost || b.disabled) return;
+    if (!drawWipe) { drawWipe = true; b.textContent = 'Na pewno? Stuknij jeszcze raz'; setTimeout(function () { drawWipe = false; b.textContent = 'Wyczyść losowanie'; }, 4000); return; }
+    drawWipe = false; b.disabled = true;
+    FB.D.set(R('game/history/' + DRAW), null).then(function () { b.disabled = false; b.textContent = 'Wyczyść losowanie'; toast('Losowanie wyczyszczone. Wszystkie nagrody wróciły do puli.'); },
+      function () { b.disabled = false; b.textContent = 'Wyczyść losowanie'; toast('Nie udało się wyczyścić. Sprawdź internet.'); });
+  });
   var panelOpen = {};
   byId('panel-players').addEventListener('click', function (e) {
     var li = e.target.closest('.pl-row'); if (!li) return;
@@ -7300,6 +7423,13 @@ function createSafe(opts) {
       .sort(function (a, b) { return (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.foundCount || 0) - (a.foundCount || 0); });
     var seenNames = {};
     all = all.filter(function (pp) { var k = normName(pp.name); if (seenNames[k]) return false; seenNames[k] = true; return true; });
+    var dk = Object.keys(draws).filter(function (k) { return draws[k] && draws[k].p; }).sort(function (a, b) { return draws[a].at - draws[b].at; });
+    byId('panel-draw').innerHTML = dk.map(function (k) {
+      return '<li>' + avatarHTML(draws[k].n || '?') + '<span><span class="nm">' + esc(draws[k].n || '?') + '</span><span class="meta">' + esc(GOLD_TEXT[draws[k].p] || '') + '</span></span><span class="meta">' + esc(drawWhen(draws[k].at)) + '</span></li>';
+    }).concat(all.filter(function (pp) { var k = goldKey(pp.name); return GOLD_KEYS.indexOf(k) !== -1 && !draws[k]; }).map(function (pp) {
+      return '<li>' + avatarHTML(pp.name) + '<span class="nm">' + esc(pp.name) + '</span><span class="meta">przed losowaniem</span></li>';
+    })).join('');
+    byId('draw-reset').hidden = !dk.length;
     byId('panel-players').innerHTML = all.map(function (pp) {
       var L = pp.seed ? huntLayout(pp.seed) : null, f = pp.found || {}, open = panelOpen[pp.uid];
       var det = L ? '<div class="pl-spots"' + (open ? '' : ' hidden') + '>' + L.ids.slice().sort(function (a, b) { return SPOT_INFO[a].rank - SPOT_INFO[b].rank; }).map(function (id) {
