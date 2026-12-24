@@ -1958,7 +1958,7 @@
 <div class="modal-back" id="host-modal" hidden>
   <form class="modal" id="host-form">
     <h2>Kod Mikołaja</h2>
-    <p>Rundy i losowanie nagród uruchamia tylko Mikołaj. Wpisz tajny kod.</p>
+    <p id="host-why">Rundy i losowanie nagród uruchamia tylko Mikołaj. Wpisz tajny kod.</p>
     <input class="field" id="host-code" name="host-code" type="password" autocomplete="off" maxlength="40" required>
     <div class="actions"><button type="button" class="tool quiet" id="host-cancel">Anuluj</button><button class="cta wide" type="submit">Sprawdź</button></div>
     <p class="pin-err" id="host-err" role="alert"></p>
@@ -4165,7 +4165,7 @@
     within(10000, drawReady(key)).then(function () {
       if (current !== c) return;
       if (draws[key]) { showPrize(c, draws[key].p, draws[key].at); return; }
-      if (!isHost) { drawNote(c, 'host'); return; }
+      if (!isHost) { drawNote(c, isHubert() ? 'me' : 'host'); if (isHubert()) openHost(); return; }
       return within(10000, drawPrize(c, key)).then(function (r) {
         if (current !== c) return;
         if (!r) drawNote(c, 'empty');
@@ -4177,11 +4177,12 @@
   function drawNote(c, kind) {
     var t = {
       host: ['Losowanie uruchamia Hubert', 'Pokaż mu ten kupon. Po zeskanowaniu jego telefonem nagroda się wylosuje.', 'Jestem Hubertem'],
+      me: ['Jeszcze tylko Twój kod', 'Wpisz go raz. Ten telefon go zapamięta i następne kupony wylosuje od razu po skanie.', 'Wpisz kod'],
       net: ['Nie ma połączenia', 'Sprawdź internet i spróbuj jeszcze raz.', 'Spróbuj jeszcze raz'],
       empty: ['Pula jest pusta', 'Wszystkie nagrody są już rozlosowane.', '']
     }[kind];
     ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><h3>' + t[0] + '</h3><p class="draw-msg">' + t[1] + '</p>' + (t[2] ? '<button type="button" class="tool" id="draw-act">' + t[2] + '</button>' : '') + '</div>';
-    if (t[2]) byId('draw-act').addEventListener('click', function () { if (kind === 'host') openHost(); else drawStage(c); });
+    if (t[2]) byId('draw-act').addEventListener('click', function () { if (kind === 'host' || kind === 'me') openHost(); else drawStage(c); });
   }
   function spinReel(c, r) {
     var n = r.pool.length, STOP = 24, W = 124;
@@ -4334,7 +4335,7 @@
     splashDone = true;
     if (location.hash !== '#start' && location.hash.indexOf('#kupon-') !== 0) location.hash = 'start';
     splash.onclick = null;
-    function done() { splash.hidden = true; splash.classList.remove('go'); splash.classList.add('rest'); flushPending(); }
+    function done() { splash.hidden = true; splash.classList.remove('go'); splash.classList.add('rest'); flushPending(); setTimeout(askHost, 400); }
     if (still || !splash.animate) { html.classList.remove('booting'); done(); return; }
     /* the way in: the words step back, the ball is served straight up, light blooms where it stood
        and the whole night scene opens towards you. Only movement and fading, so it stays smooth on a phone */
@@ -4577,7 +4578,7 @@
   function switchAccount(v, sym) {
     if (!FB || !FB.A || !fbConnected) { nameError('Brak internetu. Połącz się i spróbuj jeszcze raz.', false); return; }
     var go = byId('splash-go'); go.disabled = true; go.textContent = 'Zakładam konto…';
-    ['mikolaj-zlote', 'mikolaj-uklad', 'mikolaj-kupon', KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    ['mikolaj-zlote', 'mikolaj-uklad', 'mikolaj-kupon', 'mikolaj-bez-kodu', KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('mikolaj-trening-') === 0) localStorage.removeItem(k); } } catch (e) {}
     store('mikolaj-gosc', { name: v, sym: sym, since: new Date().toISOString() });
     try { sessionStorage.setItem('mikolaj-nowe', '1'); } catch (e) {}
@@ -4587,7 +4588,7 @@
   }
   function acceptName(v, sym) {
     visitor = { name: v, sym: sym, since: (visitor && visitor.since) || new Date().toISOString() };
-    store('mikolaj-gosc', visitor);
+    store('mikolaj-gosc', visitor); store('mikolaj-bez-kodu', 0);
     renderHello(); syncPlayer(); renderLobby();
     if (currentView === 'szukanie') renderSheet();
     closeSplash();
@@ -4648,6 +4649,7 @@
     if (ncRestore) { applyRestore(ncRestore); return; }
     byId('name-card').hidden = true;
     flushPending();
+    hostAsked = false; askHost();
   });
   byId('change-name').addEventListener('click', function () { startSplash(true); });
 
@@ -5750,7 +5752,7 @@ function createSafe(opts) {
       if (added) { store('mikolaj-zlote', found); updateBadge(false); if (currentView === 'szukanie') renderSheet(); }
       syncFound();
     }).catch(noop);
-    D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); hostChecked = true; }).catch(noop);
+    D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); hostChecked = true; askHost(); }).catch(noop);
     if (currentView === 'szukanie') renderSheet();
     D.onValue(R('players'), function (s) { players = s.val() || {}; playersLoaded = true; lobbyLater(); tryRestore(); }, noop);
     D.onValue(R('game/gate'), function (s) { gate = s.val(); gateLoaded = true; hostAutoJoin(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
@@ -5820,10 +5822,21 @@ function createSafe(opts) {
     FB.D.onValue(R('joins'), function (s) { allJoins = s.val() || {}; lobbyLater(); }, noop);
     FB.D.onValue(R('safe'), function (s) { var v = s.val(); safeSign = v && v.sign || null; hostAutoJoin(); lobbyLater(); }, noop);
     renderLobby();
-    if (!silent) toast('Witaj, Yeti! Możesz rozpocząć rundę.');
+    if (!silent) toast('Gotowe! Ten telefon losuje nagrody i prowadzi turniej.');
+  }
+  /* Hubert signs in like everybody else, but a name proves nothing: only the code lets a phone draw the prizes and run
+     the tournament. So he is asked for it right after signing in, once per phone, and never has to look for it */
+  var hostAsked = false;
+  function isHubert() { return !!visitor && normName(visitor.name).split(' ')[0] === 'hubert'; }
+  function askHost() {
+    if (hostAsked || isHost || !hostChecked || !isHubert() || restore('mikolaj-bez-kodu', 0)) return;
+    if (gameActive || roundLive(gameState) || !splash.hidden || !unlock.hidden || !byId('name-card').hidden) return;
+    hostAsked = true; openHost();
   }
   function openHost() {
-    var m = byId('host-modal');
+    var m = byId('host-modal'), me = isHubert();
+    byId('host-why').textContent = me ? 'Hubert, wpisz raz swój tajny kod. Ten telefon go zapamięta: będzie losował nagrody od razu po skanie kuponu i poprowadzi turniej.' : 'Rundy i losowanie nagród uruchamia tylko Mikołaj. Wpisz tajny kod.';
+    byId('host-cancel').textContent = me ? 'Nie teraz' : 'Anuluj';
     byId('host-err').textContent = ''; byId('host-code').value = '';
     m.hidden = false;
     if (!still) m.querySelector('.modal').animate([{ opacity: 0, transform: 'translateY(20px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: SPRING });
@@ -5831,7 +5844,7 @@ function createSafe(opts) {
   }
   function closeHost() { byId('host-modal').hidden = true; }
   byId('i-am-host').addEventListener('click', function () { openSafeFlow(true); });
-  byId('host-cancel').addEventListener('click', closeHost);
+  byId('host-cancel').addEventListener('click', function () { if (unlock.hidden) store('mikolaj-bez-kodu', 1); closeHost(); });
   byId('host-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var code = byId('host-code').value.trim(), err = byId('host-err');
@@ -7450,7 +7463,8 @@ function createSafe(opts) {
   route();
   var backN = '', isNew = '';
   try { backN = sessionStorage.getItem('mikolaj-wroc') || ''; sessionStorage.removeItem('mikolaj-wroc'); isNew = sessionStorage.getItem('mikolaj-nowe') || ''; sessionStorage.removeItem('mikolaj-nowe'); } catch (e) {}
-  if (isNew && visitor) { backN = ''; whenPlayers(6000).then(function () { if (byId('name-card').hidden) showNameCard(restoreCandidate()); }); }
+  if (isNew && visitor) { backN = ''; hostAsked = true;   /* the code comes after the account card */
+    whenPlayers(6000).then(function () { if (byId('name-card').hidden) showNameCard(restoreCandidate()); }); }
   if (location.hash.indexOf('#kupon-') === 0 || ((backN || isNew) && visitor)) {
     splash.hidden = true; html.classList.remove('booting');
     if (backN && visitor) { restoreDone = true; setTimeout(function () { toast('Witaj ponownie, ' + visitorName() + '! Twoje złote piłki wróciły: ' + backN + ' z ' + HUNT_TOTAL + '.'); }, 700); }
