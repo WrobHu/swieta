@@ -3198,9 +3198,9 @@
   function huntOpen() { return Date.now() < HUNT_END; }
   /* Every coupon draws from one counted stock, live, when Hubert scans it: bronze 1 small thing, silver 2, gold 1 big and 1 small
      (3 small ones when the big ones have run out). STOCK is only the starting count: Hubert corrects it in his panel. */
-  var BIG = ['grinch', 'reeses', 'biscoff'], SMALL = ['lentilky', 'rurka'], ITEMS = BIG.concat(SMALL);
-  var STOCK = { grinch: 1, reeses: 1, biscoff: 1, lentilky: 6, rurka: 3 };
-  var ITEM_TEXT = { grinch: 'Laska z\u00a0Grinchem', reeses: 'Reese’s Big Cup', biscoff: 'Lotus Biscoff', lentilky: 'Lentilky', rurka: 'Smarties' };
+  var BIG = ['grinch', 'reeses', 'biscoff', 'dumle'], SMALL = ['lentilky', 'rurka'], ITEMS = BIG.concat(SMALL);
+  var STOCK = { grinch: 1, reeses: 1, biscoff: 1, dumle: 1, lentilky: 6, rurka: 3 };
+  var ITEM_TEXT = { grinch: 'Laska z\u00a0Grinchem', reeses: 'Reese’s Big Cup', biscoff: 'Lotus Biscoff', dumle: 'Paczka Dumle', lentilky: 'Lentilky', rurka: 'Smarties' };
   var TIER_GETS = { b: [0, 1], s: [0, 2], z: [1, 1] }, TIER_RANK = { b: 1, s: 2, z: 3 };
   /* these people had a gold coupon first (no names here, only their short codes): one big and one small thing waits for each of them */
   var GOLD_KEYS = ['7dc9c388', '85be82ca', 'f417dee7'];
@@ -4177,7 +4177,7 @@
       s.src = 'nagrody/nagrody3d.js'; s.onload = ok; s.onerror = function () { prizeLib = null; no(); };
       document.head.appendChild(s);
     });
-    if (ids) prizeLib.then(function () { window.Nagrody3D.wczytajWczesniej(ids); }).catch(noop);
+    if (ids) prizeLib.then(function () { window.Nagrody3D.wczytajWczesniej(ids.filter(function (id) { return window.Nagrody3D.lista[id]; })); }).catch(noop);
     return prizeLib;
   }
   function dropPrizes(where) { prizeViews[where].forEach(function (v) { v.off = true; if (v.view) v.view.usun(); }); prizeViews[where] = []; }
@@ -4298,8 +4298,8 @@
   /* the prize itself, in 3D; `at`: it was drawn earlier; `e`: the whole entry when something was added to an earlier prize */
   function showPrize(c, ids, at, e) {
     dropPrizes('coupon');
-    var all = itemsOf(e), wide = ids.filter(function (id) { return id !== 'rurka' && id !== 'grinch'; }), tall = ids.filter(function (id) { return id === 'rurka' || id === 'grinch'; });
-    function cell(id) { return '<div class="p3d' + (id === 'rurka' && ids.length > 1 && (wide.length || tall.indexOf('grinch') !== -1) ? ' thin' : '') + '" data-p="' + id + '"></div>'; }
+    var all = itemsOf(e), tallOf = function (id) { return id === 'rurka' || id === 'grinch' || id === 'dumle'; }, tall = ids.filter(tallOf), wide = ids.filter(function (id) { return !tallOf(id); });
+    function cell(id) { return '<div class="p3d' + (id === 'rurka' && ids.length > 1 && (wide.length || tall.some(isBig)) ? ' thin' : '') + '" data-p="' + id + '"></div>'; }
     ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">' + (ids.length > 1 ? 'Wylosowane nagrody' : 'Wylosowana nagroda') + '</span><div class="reward-3d">' +
       (wide.length ? '<div class="p3d-col">' + wide.map(cell).join('') + '</div>' : '') + tall.map(cell).join('') + '</div><h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
     byId('reward-name').textContent = itemsText(ids);
