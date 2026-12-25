@@ -1293,6 +1293,8 @@
   .stage-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 44px rgba(0, 0, 0, .45); touch-action: none; -webkit-user-select: none; user-select: none; }
   #stage { display: block; width: 100%; touch-action: none; cursor: none; }
   .live-top { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; height: 32px; overflow: hidden; }
+  .mus-btn { margin-top: 8px; align-self: flex-start; }
+  .mus-btn[aria-pressed="true"] { border-color: rgba(220, 238, 78, .55); }
   .train-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .live-top .person { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   .live-top .ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2608,6 +2610,7 @@
       <p class="eyebrow">Turniej na żywo</p>
       <h1>Turniej <em>świąteczny</em></h1>
       <p class="vlead">Siedem krótkich gier i niespodzianka na koniec. Wszyscy grają w tej samej chwili, każdy na swoim telefonie. Kto zbierze najwięcej punktów, zostaje Mistrzem Świąt.</p>
+      <button type="button" class="tool mus-btn" id="mus-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l10.5-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17" cy="16" r="2.6"/></svg><span id="mus-txt">Włącz muzykę</span></button>
     </header>
     <div class="layer gutter" id="game-lobby">
       <div class="lobby-stack" id="lobby-stack">
@@ -5823,7 +5826,7 @@ function createSafe(opts) {
     byId('host-actions').hidden = false;
     byId('host-card').hidden = false;
     byId('i-am-host').hidden = true;
-    moveInd();
+    moveInd(); musSync();
     FB.D.onValue(R('attempts'), function (s) { attempts = s.val() || {}; renderPanel(); }, noop);
     FB.D.onValue(R('joins'), function (s) { allJoins = s.val() || {}; lobbyLater(); }, noop);
     FB.D.onValue(R('safe'), function (s) { var v = s.val(); safeSign = v && v.sign || null; hostAutoJoin(); lobbyLater(); }, noop);
@@ -7151,6 +7154,7 @@ function createSafe(opts) {
     var bl = byId('boss-launch-res'), blh = isHost ? bossLaunchHTML() : '';
     bl.hidden = !blh; bl.innerHTML = blh;
     if (!visible) return;
+    mus.finAt = Date.now();
     confetti();
     if (champs.some(function (e) { return e.uid === myUid; })) toast('Zostajesz Mistrzem Świąt!');
     byId('game-results').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
@@ -7487,6 +7491,207 @@ function createSafe(opts) {
     }).join('') || '<li><span></span><span class="nm">Nikt jeszcze nie odwiedził strony.</span><span></span></li>';
   }
   window.addEventListener('resize', function () { if (G && !G.done && stage.parentNode.clientWidth && Math.abs(stage.parentNode.clientWidth - SW) > 1) sizeStage(); });
+
+  /* ---------- tournament music: old carols (public domain) played by the phone itself, no sound files.
+     Every tune is rendered once into a ready buffer and then only looped, so it takes nothing away from a running game ---------- */
+  var MUS_RATE = 32000, SONGS = {
+    /* Jingle Bells (1857): chorus, then verse; plays during a game */
+    gra: { bpm: 172, beats: 4, key: 2, loud: .24, style: 'gra',
+      mel: 'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 E5 D5 D5 E5 D5:2 G5:2 ' +
+        'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4 ' +
+        'G4 E5 D5 C5 G4:3 G4:.5 G4:.5 G4 E5 D5 C5 A4:4 A4 F5 E5 D5 B4:4 G5 G5 F5 D5 E5:4 ' +
+        'G4 E5 D5 C5 G4:4 G4 E5 D5 C5 A4:3 A4 A4 F5 E5 D5 G5 G5 G5 G5 A5 G5 F5 D5 C5:2 G5:2',
+      ch: 'C C C C F C D7 G C C C C F C G C C C C F F G G C C C C F F G G C' },
+    /* Deck the Halls (16th century): a quiet music box for the breaks */
+    przerwa: { bpm: 116, beats: 4, key: 0, loud: .1, style: 'przerwa',
+      mel: 'G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 ' +
+        'G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 ' +
+        'D5:1.5 E5:.5 F5 D5 E5:1.5 F5:.5 G5 D5 E5:.5 F#5:.5 G5 A5:.5 B5:.5 C6 B5 A5 G5:2 ' +
+        'G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5 D5 C5:2',
+      ch: 'C C G+C G+C C C G+C G+C G C C+Am D7+G C C F+C G+C' },
+    /* We Wish You a Merry Christmas (traditional): once, for the champion */
+    final: { bpm: 168, beats: 3, key: 0, loud: .22, style: 'final', once: true, pick: 1,
+      mel: 'D5 G5 G5:.5 A5:.5 G5:.5 F#5:.5 E5 E5 E5 A5 A5:.5 B5:.5 A5:.5 G5:.5 F#5 D5 D5 B5 B5:.5 C6:.5 B5:.5 A5:.5 G5 E5 D5:.5 D5:.5 E5 A5 F#5 G5:3',
+      ch: 'G C A7 D B7 Em C+D7+D7 G' }
+  };
+  function musNotes(str) {
+    var S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, at = 0;
+    return str.split(' ').map(function (w) {
+      var m = /^([A-G])(#?)(\d)(?::([\d.]+))?$/.exec(w), d = m[4] ? +m[4] : 1, o = { t: at, d: d, n: 12 * (+m[3] + 1) + S[m[1]] + (m[2] ? 1 : 0) };
+      at += d; return o;
+    });
+  }
+  function musChord(w) {
+    var R = { C: 48, D: 50, E: 52, F: 53, G: 55, A: 57, B: 59 }, m = /^([A-G])(m?)(7?)$/.exec(w), r = R[m[1]];
+    return { r: r, t: [r, r + (m[2] ? 3 : 4), r + 7].concat(m[3] ? [r + 10] : []) };
+  }
+  var musNoise = null;
+  function noiseBuf(c) {
+    if (!musNoise) { musNoise = c.createBuffer(1, MUS_RATE, MUS_RATE); var d = musNoise.getChannelData(0), r = mulberry(7); for (var i = 0; i < d.length; i++) d[i] = r() * 2 - 1; }
+    return musNoise;
+  }
+  function musRender(name) {
+    var S = SONGS[name], b = 60 / S.bpm, mel = musNotes(S.mel), bars = S.ch.split(' '), pick = S.pick || 0, len = (bars.length * S.beats + pick) * b, tail = S.once ? 2.2 : .8;
+    var AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = null, ev = [], total = new Float32Array(Math.ceil((len + tail) * MUS_RATE));
+    function play(t, fn) { ev.push([t, fn]); }
+    function hz(n) { return 440 * Math.pow(2, (n + S.key - 69) / 12); }
+    /* one note: a wave, how loud, how long it rings, how fast it starts */
+    function tone(type, f, at, d, v, a, cut) { play(at, function (t) {
+      var o = c.createOscillator(), g = c.createGain(), q = null;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (a || .004)); g.gain.exponentialRampToValueAtTime(v * .001, t + d);
+      if (cut) { q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = cut; o.connect(q); q.connect(g); } else o.connect(g);
+      g.connect(c.destination); o.start(t); o.stop(t + d + .02);
+    }); }
+    function hiss(kind, f, at, d, v) { play(at, function (t) {
+      var s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = noiseBuf(c); q.type = kind; q.frequency.value = f; q.Q.value = kind === 'bandpass' ? .8 : .5;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(v * .001, t + d);
+      s.connect(q); q.connect(g); g.connect(c.destination); s.start(t, (at * 7.31) % .4); s.stop(t + d + .02);
+    }); }
+    function kick(at, v) { play(at, function (t) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + .1);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(v * .001, t + .22); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .24);
+    }); }
+    function bell(n, t, d, v) { var f = hz(n); tone('sine', f, t, d, v); tone('sine', f * 2, t, d * .6, v * .42); tone('sine', f * 4.01, t, d * .28, v * .2); }
+    mel.forEach(function (x) {
+      var t = x.t * b, d = x.d * b, f = hz(x.n);
+      if (S.style === 'gra') { tone('square', f, t, Math.min(d * 1.15, .75), .15, .005, 2600); bell(x.n + 12, t, .5 + d * .4, .13); }
+      else if (S.style === 'przerwa') bell(x.n + 12, t, .9 + d * .6, .3);
+      else { tone('sawtooth', f, t, d * 1.05 + .06, .17, .015, 2200); tone('sawtooth', f * 1.004, t, d * 1.05 + .06, .12, .015, 1800); bell(x.n + 12, t, .6 + d * .5, .13); }
+    });
+    bars.forEach(function (w, k) {
+      var parts = w.split('+'), step = S.beats / parts.length, bar = k * S.beats + pick;
+      for (var q = 0; q < S.beats; q++) {
+        var ch = musChord(parts[Math.floor(q / step)]), first = q % step === 0, t = (bar + q) * b, last = S.once && k === bars.length - 1;
+        if (S.style === 'gra') {
+          tone('triangle', hz(q % 2 ? ch.r + 7 : ch.r), t, b * .85, .34, .004); tone('square', hz(q % 2 ? ch.r + 7 : ch.r), t, b * .5, .05, .004, 700);
+          ch.t.forEach(function (n) { tone('sawtooth', hz(n + 12), t + b / 2, .13, .05, .004, 1900); });
+          if (q % 2 === 0) kick(t, .5); else hiss('bandpass', 1900, t, .13, .3);
+          hiss('highpass', 6800, t, .09, .15); hiss('highpass', 6800, t + b / 2, .06, .09);
+        } else if (S.style === 'przerwa') {
+          if (first) tone('triangle', hz(ch.r), t, b * 1.9, .24, .01);
+          [0, .5].forEach(function (h, j) { tone('sine', hz(ch.t[(q * 2 + j) % 3] + 12), t + h * b, .55, .11, .006); });
+          if (q % 2) hiss('highpass', 7000, t, .06, .035);
+        } else if (!last || q === 0) {
+          if (first || q === 0) tone('triangle', hz(ch.r), t, last ? 2 : b * .95, .36, .006);
+          if (q || last) ch.t.forEach(function (n) { tone('sawtooth', hz(n + 12), t, last ? 1.9 : b * .55, .06, .008, 1700); });
+          if (q === 0) kick(t, .5); hiss('highpass', 6800, t, last ? .5 : .09, .16);
+        }
+      }
+    });
+    /* rendered in pieces of a second and a half: thousands of notes at once would take a phone many seconds */
+    var STEP = 1.5, RING = 2.6, k = 0;
+    function piece() {
+      var from = k * STEP, list = ev.filter(function (e) { return e[0] >= from - 1e-6 && e[0] < from + STEP - 1e-6; });
+      if (from >= len) return Promise.resolve();
+      k++;
+      if (!list.length) return piece();
+      c = new AC(1, Math.ceil((STEP + RING) * MUS_RATE), MUS_RATE);
+      list.forEach(function (e) { e[1](Math.max(0, e[0] - from)); });
+      var ctx = c;
+      return new Promise(function (ok, no) {
+        ctx.oncomplete = function (e) { ok(e.renderedBuffer); };
+        var p = ctx.startRendering(); if (p && p.then) p.then(ok, no);
+      }).then(function (r) {
+        var d = r.getChannelData(0), o = Math.round(from * MUS_RATE), n = Math.min(d.length, total.length - o);
+        for (var i = 0; i < n; i++) total[o + i] += d[i];
+        return piece();
+      });
+    }
+    return piece().then(function () {
+      var d = total, n = Math.round(len * MUS_RATE), j, top = 0;
+      /* the last notes ring on over the start of the next loop, so the seam cannot be heard */
+      if (!S.once) for (j = n; j < d.length; j++) d[j - n] += d[j];
+      /* evened out to a set loudness, with the drum peaks rounded off, so a phone speaker plays it clearly and never crackles */
+      for (j = 0; j < d.length; j++) top += d[j] * d[j];
+      var v = S.loud / (Math.sqrt(top / d.length) || 1);
+      for (j = 0; j < d.length; j++) d[j] = Math.tanh(d[j] * v) * .92;
+      return { data: S.once ? d : d.subarray(0, n), len: (S.once ? d.length : n) / MUS_RATE };
+    });
+  }
+  /* When to play what. On by default only on the host's phone, because a whole room of phones would play over each other;
+     anyone can switch it on or off. The place in the tune follows the server clock, so two phones that do play stay together */
+  var mus = { on: false, ctx: null, now: null, key: '', bufs: {}, timer: 0, finAt: 0 };
+  function musWant() {
+    var g = G, o = g && g.opt;
+    if (o && (!o.practice || o.trial)) return g.done ? null : { song: 'gra', key: 'gra' + o.round, clock: o.clock, at: o.startAt, end: o.startAt + o.duration };
+    if (g || currentView !== 'turniej') return null;
+    if (Date.now() - mus.finAt < 10500) return { song: 'final', key: 'final' + mus.finAt, clock: Date.now, at: mus.finAt };
+    return { song: 'przerwa', key: 'przerwa', clock: serverNow, at: 0 };
+  }
+  function musLoad(name) {
+    if (!mus.bufs[name]) mus.bufs[name] = musRender(name).then(function (r) {
+      var b = mus.ctx.createBuffer(1, r.data.length, MUS_RATE); b.getChannelData(0).set(r.data); return b;
+    });
+    return mus.bufs[name];
+  }
+  function musStop(fade) {
+    var n = mus.now; mus.now = null; mus.key = '';
+    if (!n) return;
+    var t = mus.ctx.currentTime;
+    n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, fade / 3);
+    n.src.forEach(function (s) { try { s.stop(t + fade * 2); } catch (e) {} });
+  }
+  function musStart(buf, w) {
+    var c = mus.ctx, g = c.createGain(), s = c.createBufferSource(), t = c.currentTime + .03, wait = (w.at - w.clock()) / 1000, src = [s], k;
+    g.connect(c.destination); s.buffer = buf; s.loop = !SONGS[w.song].once; s.connect(g);
+    if (w.song === 'przerwa') { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.2); }
+    if (w.end) { var e = t + (w.end - w.clock()) / 1000; if (e > t + .5) { g.gain.setValueAtTime(1, e - .4); g.gain.linearRampToValueAtTime(0, e); } }
+    if (wait > 0) {
+      s.start(t + wait);
+      for (k = 1; k <= 3; k++) if (wait > k) {   /* three, two, one */
+        var o = c.createOscillator(), q = c.createGain(), at = t + wait - k;
+        o.frequency.value = 880; q.gain.setValueAtTime(0, at); q.gain.linearRampToValueAtTime(.35, at + .005); q.gain.exponentialRampToValueAtTime(.001, at + .16);
+        o.connect(q); q.connect(g); o.start(at); o.stop(at + .2); src.push(o);
+      }
+    } else if (s.loop || -wait < buf.duration) s.start(t, -wait % buf.duration);
+    mus.now = { g: g, src: src };
+  }
+  function musTick() {
+    var c = mus.ctx, w = mus.on && !document.hidden && c && c.state === 'running' ? musWant() : null, key = w ? w.key : '';
+    if (key === mus.key) return;
+    if (c) musStop(w && w.song === 'gra' ? .1 : .35);
+    if (!w) return;
+    mus.key = key;
+    musLoad(w.song).then(function (b) {
+      if (mus.key !== key || mus.now) return;
+      musStart(b, w);
+      if (w.song === 'przerwa') musLoad('gra').then(function () { return musLoad('final'); }).catch(noop);   /* ready before they are needed */
+    }).catch(noop);
+  }
+  /* phones allow sound only after a tap, and take it away after a call or when the page was in the background */
+  function musWake() {
+    if (!mus.on || document.hidden) return;
+    if (!mus.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
+      mus.ctx = new AC();
+    }
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}   /* play with the iPhone's silent switch on too */
+    if (mus.ctx.state !== 'running') { var p = mus.ctx.resume(); if (p && p.then) p.then(musTick, noop); }
+  }
+  function musSync() {
+    var v = restore('mikolaj-muzyka', null), b = byId('mus-btn');
+    mus.on = v == null ? isHost : !!v;
+    b.setAttribute('aria-pressed', mus.on ? 'true' : 'false');
+    byId('mus-txt').textContent = mus.on ? 'Wyłącz muzykę' : 'Włącz muzykę';
+    clearInterval(mus.timer); mus.timer = mus.on ? setInterval(musTick, 200) : 0;
+    musTick();
+    if (!mus.on && mus.ctx) setTimeout(function () {
+      if (mus.on) return;
+      mus.ctx.suspend().catch(noop);
+      try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+    }, 900);
+  }
+  byId('mus-btn').addEventListener('click', function () { store('mikolaj-muzyka', mus.on ? 0 : 1); musSync(); musWake(); });
+  ['touchend', 'click', 'keydown'].forEach(function (n) { document.addEventListener(n, musWake, { passive: true }); });
+  document.addEventListener('visibilitychange', function () {
+    if (!mus.ctx) return;
+    if (document.hidden) { musTick(); mus.ctx.suspend().catch(noop); } else musWake();
+  });
+  musSync();
 
   renderHello();
   updateBadge(false);
