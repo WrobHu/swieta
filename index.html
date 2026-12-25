@@ -1293,6 +1293,7 @@
   .stage-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 44px rgba(0, 0, 0, .45); touch-action: none; -webkit-user-select: none; user-select: none; }
   #stage { display: block; width: 100%; touch-action: none; cursor: none; }
   .live-top { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; height: 32px; overflow: hidden; }
+  .train-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .live-top .person { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   .live-top .ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .live-top .person b { font: 700 15px/1 var(--score); color: var(--ball); margin-left: 2px; }
@@ -2655,6 +2656,10 @@
     <div class="layer gutter" id="game-play" hidden>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="live-top" id="live-top"></div>
+        <div class="train-bar" id="train-bar" hidden>
+          <button type="button" class="tool" id="train-reset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.6v4.6h4.6"/></svg>Od nowa</button>
+          <button type="button" class="tool quiet" id="train-quit">Zakończ</button>
+        </div>
         <div class="stage-wrap"><canvas id="stage" aria-label="Plansza gry"></canvas><div class="stage-ui" id="stage-ui"></div></div>
       </div>
     </div>
@@ -2664,6 +2669,7 @@
         <h2 id="res-title"></h2>
         <button type="button" class="cta wide res-next" id="res-next" hidden>Następna gra</button>
         <button type="button" class="tool res-trial" id="res-trial" hidden>Najpierw runda próbna</button>
+        <button type="button" class="cta wide res-next" id="res-again" hidden>Zagraj ponownie</button>
         <div class="boss-launch" id="boss-launch-res" hidden></div>
         <div class="res-hl" id="res-hl" hidden></div>
         <div class="podium" id="podium"></div>
@@ -6723,6 +6729,8 @@ function createSafe(opts) {
       slot.appendChild(byId('game-play')); slot.appendChild(byId('game-results'));
     }
     byId(practice ? 'train-lobby' : 'game-lobby').hidden = true;
+    byId('res-again').hidden = !practice;
+    byId('res-back').textContent = practice ? 'Wróć do listy gier' : 'Wróć do poczekalni';
   }
   var rafGame = 0, endTimer = 0;
   /* The game runs on a clock that never jumps: the server time is read at the start and then counted by the phone's own
@@ -6744,6 +6752,7 @@ function createSafe(opts) {
     placeStage(!!opt.practice && !opt.trial);
     byId('game-results').hidden = true; byId('game-play').hidden = false;
     byId('live-top').hidden = !!opt.practice;
+    byId('train-bar').hidden = !opt.practice || !!opt.trial;   /* a live round runs on one clock for everybody, so there is no starting over */
     sizeStage();
     stageUI.innerHTML = '';
     G = { key: opt.game, def: GAMES[opt.game], opt: opt, score: 0, pops: [], sent: -1, lastSend: 0, done: false, prev: 0, now: opt.clock(), r: mulberry(opt.seed), acted: false, badSize: !stage.parentNode.clientWidth };
@@ -7274,8 +7283,30 @@ function createSafe(opts) {
     if (!b || gameActive) return;
     var k = b.getAttribute('data-practice');
     if (!GAMES[k] || GAMES[k].bonus) return;
-    startGame({ game: k, seed: Math.floor(Math.random() * 1e9), duration: practiceDur(k), startAt: Date.now() + 3600, clock: Date.now, practice: true });
+    train(k, 3600);
   });
+  function train(k, lead) { startGame({ game: k, seed: Math.floor(Math.random() * 1e9), duration: practiceDur(k), startAt: Date.now() + lead, clock: Date.now, practice: true }); }
+  /* a training dropped halfway: its score still counts if it is a new record. Not in the reflex game, where only all six taps
+     make a result; a game that has just ended is saved by finishGame itself */
+  function dropTraining() {
+    if (!G || !G.opt.practice || G.opt.trial) return '';
+    var g = G, best = restore('mikolaj-trening-' + g.key, null);
+    if (!g.done && g.def.better !== 'low' && g.score > 0 && (best == null || g.score > best)) showPracticeSilently(g.key, g.score);
+    g.done = true;
+    return g.key;
+  }
+  byId('train-reset').addEventListener('click', function () {
+    var k = dropTraining(); this.blur();
+    if (k) train(k, 2000);
+  });
+  byId('train-quit').addEventListener('click', function () {
+    var k = dropTraining(); if (!k) return;
+    cancelAnimationFrame(rafGame); clearTimeout(endTimer);
+    G = null; gameActive = false; html.classList.remove('playing'); stageUI.innerHTML = '';
+    byId('game-play').hidden = true; byId('train-lobby').hidden = false; trainGame = k;
+    if (lobbyDirty) lobbyLater(); else renderLobby();
+  });
+  byId('res-again').addEventListener('click', function () { if (!gameActive) train(trainGame, 2000); });
   var trainGame = 'catch';
   function renderTraining() {
     var chips = byId('train-chips'), list = GAME_ORDER.filter(function (k) { return !GAMES[k].bonus; });
