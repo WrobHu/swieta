@@ -766,6 +766,11 @@
   .net-bar.ok { background: #0f3a26; border-color: #6fdc9f; color: #e3ffef; }
   .net-bar.ok i { background: #6fdc9f; animation: none; }
   .rank li.rk-idle { opacity: .62; }
+  .rank li.rk-host { margin-top: 6px; background: none; border: 1px dashed rgba(240, 195, 90, .45); }
+  .rank li.rk-host.me { box-shadow: none; }
+  .rank li.rk-host .pos { color: var(--gold); }
+  .rank li.rk-host .pts { color: var(--gold); }
+  .rank li.rk-host .nm small { display: block; margin-top: 2px; font: 500 12px/1.2 var(--body); color: var(--mist); }
   .rank li.rk-idle .pts { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--mist); }
   .host-trial, .res-trial { width: 100%; justify-content: center; margin-top: 8px; }
   .toast {
@@ -965,17 +970,13 @@
   .reward h3 { font: 900 28px/1.1 var(--display); letter-spacing: -.015em; text-wrap: balance; }
   .reward p { font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
   .unlock-close { margin-top: 10px; }
-  .gift-no-card { gap: 4px; padding: 22px 20px 20px; }
-  .gift-no-label { margin-top: 10px; font: 700 15px/1 var(--score) !important; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
-  .gift-no { font: 900 clamp(96px, 34vw, 140px)/.95 var(--display) !important; letter-spacing: -.03em; color: var(--ink) !important; }
-  .gift-no-for { font-size: 17px !important; }
-  .gift-no-for b { color: var(--ink); }
-  /* 3D prizes: on the opened gold coupon and under the final podium */
   .p3d { position: relative; min-width: 0; }
   .p3d canvas, .p3d img { filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .3)); }
   .p3d > img.flat { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .reward-3d { align-self: stretch; display: grid; grid-template-columns: 1fr 88px; gap: 6px; height: clamp(190px, 34vh, 260px); margin: 4px 0 2px; }
+  .reward-3d { align-self: stretch; display: flex; gap: 6px; height: clamp(190px, 34vh, 260px); margin: 4px 0 2px; }
   /* the live draw: a strip of prizes slides past the pointer and stops on the drawn one */
+  .reward-3d > * { flex: 1 1 0; min-width: 0; } .reward-3d > .thin { flex: 0 0 88px; }
+  .p3d-col { display: flex; flex-direction: column; gap: 4px; } .p3d-col > .p3d { flex: 1 1 0; min-height: 0; }
   .reward.draw { min-height: calc(clamp(190px, 34vh, 260px) + 176px); justify-content: center; gap: 16px; }
   .reel { position: relative; align-self: stretch; margin: 0 -20px; height: 176px; overflow: hidden; background: rgba(13, 42, 34, .07); box-shadow: inset 0 1px 0 rgba(13, 42, 34, .1), inset 0 -1px 0 rgba(13, 42, 34, .1); }
   .reel-strip { display: flex; width: max-content; height: 100%; will-change: transform; }
@@ -1204,6 +1205,26 @@
   .avatar.sym-av { font-size: 25px; background: radial-gradient(circle at 35% 30%, #fff4c7, #f0c35a 60%, #c8912e) !important; box-shadow: 0 0 0 2px rgba(240, 195, 90, .35), 0 6px 14px rgba(0, 0, 0, .35); }
   .avatar { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 13px/1 var(--score); color: var(--ink); text-transform: uppercase; }
   .avatar.big { width: 46px; height: 46px; font-size: 20px; }
+  .avatar > svg, .ro-av svg, .ava-now svg, .ava-big svg, .ava-grid svg { display: block; width: 100%; height: 100%; }
+  .avatar:not(.sym-av) { overflow: hidden; }
+  .rank .avatar { width: 32px; height: 32px; }
+  .pod .avatar { width: 46px; height: 46px; } .pod.p1 .avatar { width: 60px; height: 60px; }
+  .card.ava-card { flex-direction: row; align-items: center; gap: 12px; }
+  .ava-now { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px rgba(242, 247, 243, .16); }
+  .ava-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .ava-tx small { font-size: 14px; line-height: 1.3; color: var(--mist); text-wrap: pretty; }
+  .ava-card button { flex: none; }
+  .ava-modal { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px 18px 18px; }
+  .ava-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ava-big { align-self: center; width: 118px; height: 118px; flex: none; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px rgba(242, 247, 243, .18), 0 14px 26px rgba(0, 0, 0, .35); }
+  .ava-words { min-height: 40px; display: grid; place-items: center; text-align: center; line-height: 1.3; text-wrap: balance; color: var(--snow) !important; }
+  .ava-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 13px; background: rgba(2, 10, 8, .38); }
+  .ava-tabs button { min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--mist); padding: 0; font: 600 clamp(12px, 3.7vw, 14px)/1 var(--body); cursor: pointer; }
+  .ava-tabs button[aria-selected="true"] { background: var(--ball); color: var(--ink); }
+  .ava-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; align-content: start; min-height: 194px; }
+  .ava-grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 15px; overflow: hidden; background: none; cursor: pointer; }
+  .ava-grid button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold); }
+  @media (max-height: 640px) { .ava-big { width: 84px; height: 84px; } .ava-modal { gap: 7px; padding: 12px 16px 14px; } .ava-words { min-height: 20px; } }
   .hello-hi { font: 700 20px/1.15 var(--display); }
   .hello-hi b { color: var(--ball); font-style: italic; }
   .hello-sub { font-size: 14px; color: var(--mist); }
@@ -1296,7 +1317,7 @@
   .mus-btn { margin-top: 8px; align-self: flex-start; }
   .mus-btn[aria-pressed="true"] { border-color: rgba(220, 238, 78, .55); }
   .train-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .live-top .person { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+  .live-top .person { flex: 1 1 0; min-width: 0; white-space: nowrap; }
   .live-top .ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .live-top .person b { font: 700 15px/1 var(--score); color: var(--ball); margin-left: 2px; }
   .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin-top: 4px; }
@@ -1437,9 +1458,9 @@
   .join-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
   .join-btn svg { width: 22px; height: 22px; fill: currentColor; }
   .lobby-stack { display: flex; flex-direction: column; gap: 16px; }
-  .lobby-stack > .boss-card { order: 0; } .lobby-stack > .lobby-hero { order: 1; } .lobby-stack > .host-card { order: 2; } .lobby-stack > .roster-card { order: 3; }
+  .lobby-stack > .boss-card { order: 0; } .lobby-stack > .lobby-hero { order: 1; } .lobby-stack > .host-card { order: 2; } .lobby-stack > .ava-card, .lobby-stack > .roster-card { order: 3; }
   .lobby-stack > .next-card { order: 4; } .lobby-stack > #standings-card { order: 5; } .lobby-stack > .prog-card { order: 6; }
-  .lobby-stack.in-session > .next-card { order: 3; } .lobby-stack.in-session > #standings-card { order: 4; } .lobby-stack.in-session > .roster-card { order: 5; }
+  .lobby-stack.in-session > .next-card { order: 3; } .lobby-stack.in-session > #standings-card { order: 4; } .lobby-stack.in-session > .ava-card, .lobby-stack.in-session > .roster-card { order: 5; }
   .lobby-hero { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 0% 0%, rgba(240, 195, 90, .2), transparent 55%), linear-gradient(180deg, #134b39, var(--board)); border-color: rgba(240, 195, 90, .35); }
   .lh-top { display: flex; align-items: center; gap: 14px; }
   .lh-ico { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 17px; font-size: 30px; line-height: 1;
@@ -1472,8 +1493,8 @@
   .ro-tile.in { background: rgba(91, 227, 143, .1); border-color: rgba(91, 227, 143, .35); }
   .ro-tile.me { box-shadow: 0 0 0 2px rgba(220, 238, 78, .55); }
   .ro-tile.off { opacity: .55; }
-  .ro-av { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font: 700 16px/1 var(--score); color: var(--ink); text-transform: uppercase; }
-  .ro-av.ro-sym { font-size: 20px; background: radial-gradient(circle at 35% 30%, #fff4c7, #f0c35a 60%, #c8912e) !important; }
+  .ro-av { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .ro-av i { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
   .ro-tile.in .ro-av::after { content: "✓"; position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
     background: #5be38f; color: var(--ink); font: 800 11px/1 var(--body); box-shadow: 0 0 0 2px var(--board); }
   .ro-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1496,6 +1517,14 @@
   .quiz-a { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
   .quiz-a button { min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(242, 247, 243, .08); color: var(--snow); font: 600 16px/1.25 var(--body); text-align: left; cursor: pointer; transition: transform .15s, background-color .25s, border-color .25s; }
   .quiz-a button:active { transform: scale(.97); }
+  .quiz-a { position: relative; }
+  .quiz-q { transition: transform .32s cubic-bezier(.2, .8, .3, 1); }
+  .quiz.read .quiz-q { transform: translateY(26px) scale(1.06); }
+  .quiz.read .quiz-a button { visibility: hidden; }
+  .quiz-wait { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: 600 15px/1 var(--score); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+  .quiz.read .quiz-wait { display: flex; }
+  .quiz-wait b { font: 900 64px/1 var(--display); letter-spacing: 0; color: var(--gold); }
+  .stage-wrap.tiny .quiz-wait b { font-size: 44px; }
   .quiz-a button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: opacity .3s, background .25s, border-color .25s; }
   .quiz-a button i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: none; place-items: center; font: 800 14px/1 var(--body); font-style: normal; }
   .quiz-a button:disabled { cursor: default; }
@@ -1546,6 +1575,13 @@
   .plist .val { font: 700 16px/1 var(--score); color: var(--gold); text-align: right; }
   .plist .online { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5be38f; margin-right: 5px; box-shadow: 0 0 8px #5be38f; }
   .plist li.bad { box-shadow: inset 3px 0 0 var(--berry-lit); }
+  .stock li { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .stock .nm { display: block; white-space: normal; }
+  .stock img { width: 38px; height: 38px; object-fit: contain; }
+  .st-n { display: flex; align-items: center; gap: 4px; }
+  .st-n b { min-width: 26px; text-align: center; font: 700 19px/1 var(--score); color: var(--gold); }
+  .st-n button { width: 40px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(242, 247, 243, .08); color: var(--snow); font: 700 22px/1 var(--body); cursor: pointer; }
+  .st-n button:disabled { opacity: .35; }
   .plist .val.bad { color: #ff8b9a; font-size: 20px; }
   .guesses { display: block; font: 500 12px/1.4 ui-monospace, Menlo, monospace; color: #ffc2ca; margin-top: 3px; overflow-wrap: anywhere; }
 
@@ -1956,6 +1992,16 @@
     <p class="nc-text" id="nc-text"></p>
     <p class="nc-shot" id="nc-shot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>Najlepiej zrób teraz zrzut ekranu, żeby nie zapomnieć.</p>
     <button type="button" class="cta wide" id="nc-ok">Zrobione, wchodzę</button>
+  </div>
+</div>
+<div class="modal-back" id="ava-modal" hidden>
+  <div class="modal ava-modal" role="dialog" aria-modal="true" aria-labelledby="ava-h">
+    <div class="ava-head"><h2 id="ava-h">Twój awatar</h2><button type="button" class="tool" id="ava-rnd">Losuj</button></div>
+    <div class="ava-big" id="ava-big" aria-hidden="true"></div>
+    <p class="ava-words" id="ava-words" aria-live="polite"></p>
+    <div class="ava-tabs" id="ava-tabs" role="tablist"><button type="button" role="tab" data-k="a">Zwierzak</button><button type="button" role="tab" data-k="h">Czapka</button><button type="button" role="tab" data-k="x">Dodatek</button><button type="button" role="tab" data-k="b">Tło</button></div>
+    <div class="ava-grid" id="ava-grid"></div>
+    <button type="button" class="cta wide" id="ava-ok">Gotowe</button>
   </div>
 </div>
 <div class="modal-back" id="host-modal" hidden>
@@ -2550,12 +2596,12 @@
     <header class="vhead gutter">
       <p class="eyebrow">Szukanie</p>
       <h1>Złote piłki <em>Mikołaja</em></h1>
-      <p class="vlead">Mikołaj zgubił 7 złotych piłek. Każdy ma je schowane w innych miejscach, więc nie da się ich podejrzeć ani podpowiedzieć innym. Szukać można tylko do 20 grudnia.</p>
+      <p class="vlead">Mikołaj zgubił 7 złotych piłek. Każdy ma je schowane w innych miejscach, więc nie da się ich podejrzeć ani podpowiedzieć innym. Szukać można do końca Świąt, czyli do 26 grudnia.</p>
     </header>
     <div class="layer gutter">
       <div class="hunt-card">
         <div class="hunt-deadline" id="hunt-deadline">
-          <p class="hdl-label" id="hdl-label">Szukanie kończy się 20 grudnia o północy</p>
+          <p class="hdl-label" id="hdl-label">Szukanie kończy się 26 grudnia o północy</p>
           <div class="hdl-cells" aria-hidden="true"><span><b id="hdl-d">0</b><em id="hdl-du">dni</em></span><span><b id="hdl-h">0</b>godz.</span><span><b id="hdl-m">0</b>min</span><span><b id="hdl-s">0</b>sek.</span></div>
           <p class="hdl-note" id="hdl-note"></p>
         </div>
@@ -2637,6 +2683,11 @@
             </div>
           </div>
         </div>
+        <div class="card ava-card" id="ava-card" hidden>
+          <span class="ava-now" id="ava-now" aria-hidden="true"></span>
+          <span class="ava-tx"><b class="card-label">Twój awatar</b><small id="ava-note"></small></span>
+          <button type="button" class="tool" id="ava-open">Zbuduj</button>
+        </div>
         <div class="card roster-card" id="roster-card">
           <div class="ro-head"><p class="card-label" id="people-label">Gracze</p><span class="ro-count" id="ro-count"></span></div>
           <p class="ro-ticker" id="ro-ticker" aria-live="polite"></p>
@@ -2647,7 +2698,7 @@
         <div class="card" id="standings-card" hidden>
           <p class="card-label">Klasyfikacja turnieju</p>
           <ol class="rank" id="standings"></ol>
-          <p class="hint-note">Za każdą grę: 15 pkt za 1. miejsce, 12 za 2., 10 za 3., dalej 8, 7, 6, 5, 4, 3 i 2, a każdy kolejny gracz 1 pkt. Kto nie zagra, nie dostaje nic. W grze bonusowej punkty liczą się podwójnie.</p>
+          <p class="hint-note">Za każdą grę: 15 pkt za 1. miejsce, 12 za 2., 10 za 3., dalej 8, 7, 6, 5, 4, 3 i 2, a każdy kolejny gracz 1 pkt. Kto nie zagra, nie dostaje nic. W grze bonusowej punkty liczą się podwójnie. Gospodarz gra poza rankingiem.</p>
         </div>
         <div class="card prog-card">
           <p class="card-label">Program turnieju</p>
@@ -2696,7 +2747,7 @@
       <p class="vlead">Kto jest na stronie, kto ile znalazł i kto próbował złamać Twój kod.</p>
     </header>
     <div class="layer gutter"><div class="card"><p class="card-label">Teraz na stronie</p><div class="people" id="panel-online"></div></div></div>
-    <div class="layer gutter"><div class="card"><p class="card-label">Losowanie za złote piłki</p><p class="hint-note">Zeskanuj złoty kupon tym telefonem i stuknij w paczkę. Każda nagroda wypada tylko raz.</p><ul class="plist" id="panel-draw"></ul><div class="actions"><button type="button" class="tool quiet host-danger" id="draw-reset">Wyczyść losowanie</button></div></div></div>
+    <div class="layer gutter"><div class="card"><p class="card-label">Losowanie za złote piłki</p><p class="hint-note">Zeskanuj kupon tym telefonem i stuknij w paczkę. Brązowy daje 1 drobną nagrodę, srebrny 2, a złoty 1 dużą i 1 drobną.</p><ul class="plist" id="panel-draw"></ul><p class="card-label">Ile masz nagród</p><p class="hint-note">Ustaw, ile sztuk masz razem. Losowanie nie rozda więcej.</p><ul class="plist stock" id="panel-stock"></ul><div class="actions"><button type="button" class="tool quiet host-danger" id="draw-reset">Wyczyść losowanie</button></div></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Próby złamania kodu</p><ul class="plist" id="panel-attempts"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Goście i złote piłki</p><p class="hint-note">Każdy gość ma własne 7 kryjówek z 22 możliwych: 3 łatwe, 2 średnie i 2 trudne. Stuknij osobę, żeby zobaczyć, gdzie ma swoje piłki.</p><ul class="plist" id="panel-players"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Wszystkie możliwe kryjówki</p><ol class="spot-list" id="panel-spots"></ol></div></div>
@@ -3137,25 +3188,25 @@
   /* the QR code on a coupon opens this address; change it if the page moves (e.g. to GitHub Pages) */
   var BASE_URL = 'https://wrobhu.github.io/swieta/';
   var SALT = 'mikolaj-tenis-2026';
-  /* the golden balls can be found until the end of 20 December (Polish time); coupons stay valid after that */
-  var HUNT_END = Date.UTC(2026, 11, 20, 23, 0, 0);
+  /* a guest known by a nickname: the first form is the account (its balls, symbol and coupon stay), the second is what everybody sees.
+     Kept as codes, because the repository is public */
+  var NICKS = [['6b727a79737a746f66', '4b727a79c59b']].map(function (x) { return x.map(fromHex); });
+  function nick(name) { var n = normName(name); for (var i = 0; i < NICKS.length; i++) if (n === NICKS[i][0]) return NICKS[i][1]; return name; }
+  function nickAll(o) { Object.keys(o || {}).forEach(function (k) { if (o[k] && o[k].name) o[k].name = nick(o[k].name); }); return o; }
+  /* the golden balls can be found until the end of 26 December (Polish time); coupons stay valid after that */
+  var HUNT_END = Date.UTC(2026, 11, 26, 23, 0, 0);
   function huntOpen() { return Date.now() < HUNT_END; }
-  var REWARDS = {
-    b: [{ name: 'Czekoladowa złota piłka i cukierkowa laska', desc: 'Złota piłka do zjedzenia, bo tamte Mikołaj chciał z powrotem. Do tego słodka laska na drogę.' }],
-    s: [{ name: 'Słoik gorącej czekolady z piankami', desc: 'Kakao, czekolada i pianki zamknięte w słoiku z kokardką. Zalej gorącym mlekiem i ogrzej się po polowaniu.' }],
-    z: [{ name: 'Zestaw słodyczy', desc: 'Słodka nagroda za komplet 7 złotych piłek. Odbierz ją u Huberta.' }]
-  };
-  /* gold coupons: these people draw one prize each from the pool, live, when Hubert scans the coupon (no names here, only their short codes);
-     anybody else sees the general text above */
-  var GOLD_KEYS = ['7dc9c388', '85be82ca', 'f417dee7'], GOLD_POOL = ['grinch', 'reeses', 'biscoff'];
-  var GOLD_TEXT = {
-    grinch: 'Cukrowa laska z\u00a0Grinchem i\u00a0rurka Smarties',
-    reeses: 'Reese’s Big Cup i\u00a0rurka Smarties',
-    biscoff: 'Lotus Biscoff i\u00a0rurka Smarties'
-  };
-  /* the tournament: places 1–3, and one more prize for when a tie leaves four people on the podium */
-  var CUP_PRIZE = ['baileys', 'milka', 'mms'], CUP_SPARE = 'lentilky';
-  var CUP_TEXT = { baileys: 'Baileys Creams', milka: 'Milka Nussini', mms: 'M&M’s Peanut', lentilky: 'Lentilky' };
+  /* Every coupon draws from one counted stock, live, when Hubert scans it: bronze 1 small thing, silver 2, gold 1 big and 1 small
+     (3 small ones when the big ones have run out). STOCK is only the starting count: Hubert corrects it in his panel. */
+  var BIG = ['grinch', 'reeses', 'biscoff'], SMALL = ['lentilky', 'rurka'], ITEMS = BIG.concat(SMALL);
+  var STOCK = { grinch: 1, reeses: 1, biscoff: 1, lentilky: 6, rurka: 3 };
+  var ITEM_TEXT = { grinch: 'Laska z\u00a0Grinchem', reeses: 'Reese’s Big Cup', biscoff: 'Lotus Biscoff', lentilky: 'Lentilky', rurka: 'Smarties' };
+  var TIER_GETS = { b: [0, 1], s: [0, 2], z: [1, 1] }, TIER_RANK = { b: 1, s: 2, z: 3 };
+  /* these people had a gold coupon first (no names here, only their short codes): one big and one small thing waits for each of them */
+  var GOLD_KEYS = ['7dc9c388', '85be82ca', 'f417dee7'];
+  /* the tournament: places 1–3 */
+  var CUP_PRIZE = ['baileys', 'milka', 'mms'];
+  var CUP_TEXT = { baileys: 'Baileys Creams', milka: 'Milka Nussini', mms: 'M&M’s Peanut' };
   /* every hiding place: its tab, how hard it is (rank), a text for Mikołaj and a hint; hints exist for a visitor's five easiest balls only */
   var SPOT_INFO = {
     sky: { tab: 'any', rank: 1, admin: 'Złota piłka, która co 15–25 s spada z nieba na dowolnej zakładce. Trzeba ją złapać palcem.', hint: 'Co jakiś czas z nieba spada złota piłka. Złap ją palcem.' },
@@ -3601,7 +3652,7 @@
   tick(false);
   setInterval(function () { if (currentView === 'start' && !document.hidden) tick(true); }, 1000);
 
-  /* ---------- the hunt deadline: 20 December, four days before Christmas Eve ---------- */
+  /* ---------- the hunt deadline: 26 December, the end of Christmas ---------- */
   function plDays(d) { return d === 1 ? 'dzień' : 'dni'; }
   function renderHuntDue() {
     var left = Math.max(0, HUNT_END - Date.now()), sec = Math.floor(left / 1000), n = found.length;
@@ -3611,14 +3662,14 @@
     box.classList.toggle('over', !open);
     box.classList.toggle('soon', open && sec < 2 * 86400);
     if (!open) {
-      txt.innerHTML = '<b>Szukanie złotych piłek zakończone.</b> ' + (n >= BRONZE_AT ? 'Twój kupon jest ważny, pokaż go w Święta.' : 'Kupony zdobyte wcześniej są ważne w Święta.');
-      byId('hdl-label').textContent = 'Szukanie zakończyło się 20 grudnia';
-      note.innerHTML = n >= BRONZE_AT ? 'Masz <b>' + n + ' z ' + HUNT_TOTAL + '</b>. Twój kupon jest ważny, pokaż go w Święta.' : 'Złotych piłek nie da się już zbierać. Do zobaczenia w Święta!';
+      txt.innerHTML = '<b>Szukanie złotych piłek zakończone.</b> ' + (n >= BRONZE_AT ? 'Twój kupon jest ważny, pokaż go Hubertowi.' : 'Kupony zdobyte wcześniej są nadal ważne.');
+      byId('hdl-label').textContent = 'Szukanie zakończyło się 26 grudnia';
+      note.innerHTML = n >= BRONZE_AT ? 'Masz <b>' + n + ' z ' + HUNT_TOTAL + '</b>. Twój kupon jest ważny, pokaż go Hubertowi.' : 'Złotych piłek nie da się już zbierać.';
       return;
     }
-    if (n >= HUNT_TOTAL) txt.innerHTML = '<b>Masz wszystkie 7 złotych piłek!</b> Szukanie trwa do 20 grudnia, a Ty już masz złoty kupon.';
+    if (n >= HUNT_TOTAL) txt.innerHTML = '<b>Masz wszystkie 7 złotych piłek!</b> Pokaż Hubertowi swój złoty kupon.';
     else if (d === 0) txt.innerHTML = '<b>Ostatni dzień szukania złotych piłek!</b> Zostało ' + h + ' godz. ' + m + ' min.';
-    else txt.innerHTML = '<b>Złote piłki tylko do 20 grudnia!</b> Zostało ' + d + ' ' + plDays(d) + ' i ' + h + ' godz., o 3 dni mniej niż do Wigilii.';
+    else txt.innerHTML = '<b>Złote piłki znów można zbierać, do 26 grudnia!</b> Zostało ' + d + ' ' + plDays(d) + ' i ' + h + ' godz.';
     byId('hdl-d').textContent = d;
     byId('hdl-du').textContent = plDays(d);
     byId('hdl-h').textContent = pad(h);
@@ -3626,7 +3677,7 @@
     byId('hdl-s').textContent = pad(sec % 60);
     note.innerHTML = n >= HUNT_TOTAL ? 'Wszystkie znalezione. Gratulacje!'
       : d === 0 ? '<b>To ostatnie godziny.</b> Po północy złotych piłek nie da się już zbierać.'
-      : 'Szukanie kończy się <b>3 dni przed Wigilią</b>, więc czasu jest mniej, niż pokazuje licznik do Świąt. Nie zwlekaj!';
+      : 'Piłki znalezione wcześniej nadal masz na koncie.';
   }
   renderHuntDue();
   setInterval(function () { if ((currentView === 'start' || currentView === 'szukanie') && !document.hidden) renderHuntDue(); }, 1000);
@@ -3855,7 +3906,7 @@
 
   function collect(id, x, y) {
     if (found.indexOf(id) !== -1) return;
-    if (!huntOpen()) { toast('Za późno! Szukanie złotych piłek skończyło się 20 grudnia.'); return; }
+    if (!huntOpen()) { toast('Za późno! Szukanie złotych piłek skończyło się 26 grudnia.'); return; }
     found.push(id);
     store('mikolaj-zlote', found);
     markTaken(id);
@@ -4079,7 +4130,7 @@
         '<p class="coupon-for">dla</p><p class="coupon-name" id="coupon-name"></p>' +
         '<p class="coupon-lvl" aria-label="Znalezione złote piłki: ' + n + ' z ' + HUNT_TOTAL + '">' + dots + '<span>' + n + ' z ' + HUNT_TOTAL + ' piłek</span></p>' +
         '<div class="coupon-qr" id="coupon-qr"></div>' +
-        '<p class="coupon-text">Pokaż ten kod Hubertowi w Święta. ' + (tier === 'z' ? 'Po zeskanowaniu wylosujesz nagrodę.' : 'Po zeskanowaniu zobaczy, który prezent jest Twój.') + '</p>' +
+        '<p class="coupon-text">Pokaż ten kod Hubertowi. Po zeskanowaniu wylosujesz nagrodę.</p>' +
         '<div class="coupon-foot"><div class="coupon-meta"><span class="coupon-no">Nr ' + cp.code + '</span>' +
         '<span class="coupon-date">Wydany ' + (isNaN(when) ? '' : when.toLocaleDateString('pl-PL', DATE_FMT)) + '</span></div>' + COUPON_STAMP + '</div>' +
       '</div>';
@@ -4115,10 +4166,9 @@
   function parseCoupon(h) {
     var m = /^#kupon-([bsz])-((?:[0-9a-f]{2}){1,96})-([0-9a-f]{6})(?:-([A-Za-z0-9_-]{6,64}))?$/.exec(h);
     if (!m) return { ok: false };
-    var name = fromHex(m[2]);
+    var name = nick(fromHex(m[2]));
     return { ok: !!name && couponCode(m[1], m[2]) === m[3], tier: m[1], name: name, code: m[3] };
   }
-  function rewardFor(c) { var pool = REWARDS[c.tier]; return pool[parseInt(c.code.slice(0, 4), 16) % pool.length]; }
   /* ---------- 3D prizes: the viewer and its pictures load only when a prize is about to be shown ---------- */
   var prizeLib = null, prizeViews = { coupon: [], cup: [] };
   function loadPrizes(ids) {
@@ -4141,45 +4191,76 @@
     }
     loadPrizes().then(function () { if (!v.off) v.view = window.Nagrody3D.pokaz(el, id, { wypelnienie: fill }); }).catch(flat);
   }
-  /* ---------- the live draw for gold coupons ----------
+  /* ---------- the live draw for coupons ----------
      The result is kept in the database next to the tournament history (only the host may write there, everybody may read),
-     so a prize never comes up twice and scanning the same coupon again shows the same prize. */
-  var DRAW = 'nagrody', draws = {}, drawsReady = false, hostChecked = false, fbDown = false;
+     so nothing is given out twice and scanning the same coupon again shows the same prize. A better coupon of the same
+     person adds what was missing. One entry: { p: main thing, g: all things, t: coupon, n: name, at }; under 'stan' the counts */
+  var DRAW = 'nagrody', draws = {}, stock = null, drawsReady = false, hostChecked = false, fbDown = false;
   function goldKey(name) { return fnv(SALT + '|nagroda|' + normName(name)); }
-  function inDraw(c) { return c.tier === 'z' && GOLD_KEYS.indexOf(goldKey(c.name)) !== -1; }
-  function drawPool(d, me) { return GOLD_POOL.filter(function (id) { return !Object.keys(d || {}).some(function (k) { return k !== me && d[k] && d[k].p === id; }); }); }
+  function inDraw(c) { return !hostName(c.name); }   /* the host gives the prizes out, so he does not draw */
+  function isBig(id) { return BIG.indexOf(id) !== -1; }
+  function itemsOf(e) { return !e || !e.p ? [] : e.g ? Object.keys(e.g).map(function (k) { return e.g[k]; }) : [e.p, 'rurka']; }
+  function itemsText(a) {
+    var n = {}, out = [];
+    a.forEach(function (id) { if (!n[id]) out.push(id); n[id] = (n[id] || 0) + 1; });
+    return listNames(out.map(function (id) { return (n[id] > 1 ? n[id] + ' × ' : '') + ITEM_TEXT[id]; }));
+  }
+  function drawDone(e, tier) { return !!e && !!e.p && TIER_RANK[e.t || 'z'] >= TIER_RANK[tier]; }
+  function stockOf(s) { var o = {}; ITEMS.forEach(function (id) { o[id] = s && typeof s[id] === 'number' ? s[id] : STOCK[id]; }); return o; }
+  function leftOf(d, s) {
+    var o = stockOf(s);
+    Object.keys(d || {}).forEach(function (k) { if (k !== 'stan') itemsOf(d[k]).forEach(function (id) { if (o[id] != null) o[id]--; }); });
+    return o;
+  }
+  function rollPrize(d, key, tier) {
+    var have = itemsOf(d[key]), left = leftOf(d, d.stan), add = [], pool = null, small, first = GOLD_KEYS.indexOf(key) !== -1;
+    var keep = first ? 0 : GOLD_KEYS.filter(function (k) { return !itemsOf(d[k]).some(isBig); }).length;
+    function take(ids) {
+      var bag = [];
+      ids.forEach(function (id) { for (var i = 0; i < left[id]; i++) bag.push(id); });
+      if (bag.length <= keep) return false;
+      var id = bag[anyOf(bag.length)];
+      if (!pool) pool = ids.filter(function (x) { return left[x] > 0; });
+      left[id]--; add.push(id);
+      return true;
+    }
+    small = TIER_GETS[tier][1] - have.filter(function (id) { return !isBig(id); }).length;
+    if (TIER_GETS[tier][0] > have.filter(isBig).length && !take(BIG)) small += 2;
+    while (small-- > 0 && take(SMALL)) {}
+    return add.length ? { add: add, all: have.concat(add), pool: pool } : null;
+  }
   function anyOf(n) { var a = new Uint32Array(1); crypto.getRandomValues(a); return Math.floor(a[0] / 4294967296 * n); }
   function drawWhen(at) { var d = new Date(at); return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) + ' o ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); }
   function within(ms, pr) { return Promise.race([pr, new Promise(function (ok, no) { setTimeout(function () { no(new Error('czas')); }, ms); })]); }
   function drawReady(key) {
     return new Promise(function (ok, no) {
-      (function look() { if (draws[key] || (drawsReady && hostChecked)) ok(); else if (fbDown) no(new Error('baza')); else setTimeout(look, 100); })();
+      (function look() { if (drawsReady && hostChecked) ok(); else if (fbDown) no(new Error('baza')); else setTimeout(look, 100); })();
     });
   }
   function drawPrize(c, key) {
+    var got = null;
     return FB.D.runTransaction(R('game/history/' + DRAW), function (d) {
-      d = d || {};
-      var pool = drawPool(d, key);
-      if (d[key] || !pool.length) return undefined;   /* already drawn, or nothing left */
-      d[key] = { p: pool[anyOf(pool.length)], n: c.name, at: serverNow() };
+      d = d || {}; got = drawDone(d[key], c.tier) ? null : rollPrize(d, key, c.tier);
+      if (!got) return undefined;   /* already drawn, or nothing left */
+      d[key] = { p: got.all.filter(isBig)[0] || got.all[0], g: got.all, t: c.tier, n: c.name, at: serverNow() };
       return d;
     }, { applyLocally: false }).then(function (r) {
-      var d = r.snapshot.val() || {};
-      return d[key] ? { p: d[key].p, at: d[key].at, fresh: r.committed, pool: drawPool(d, key) } : null;
+      var e = (r.snapshot.val() || {})[key], fresh = r.committed && !!got;
+      return e && e.p ? { e: e, fresh: fresh, add: fresh ? got.add : [], pool: fresh ? got.pool : [] } : null;
     });
   }
   function drawStage(c) {
     var key = goldKey(c.name);
-    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><p class="draw-msg">Łączę się z losowaniem…</p></div>';
+    ubody.innerHTML = '<div class="reward ' + c.tier + ' draw"><span class="reward-chip">Losowanie</span><p class="draw-msg">Łączę się z losowaniem…</p></div>';
     within(10000, drawReady(key)).then(function () {
       if (current !== c) return;
-      if (draws[key]) { showPrize(c, draws[key].p, draws[key].at); return; }
+      if (drawDone(draws[key], c.tier)) { showPrize(c, itemsOf(draws[key]), draws[key].at); return; }
       if (!isHost) { drawNote(c, isHubert() ? 'me' : 'host'); if (isHubert()) openHost(); return; }
       return within(10000, drawPrize(c, key)).then(function (r) {
         if (current !== c) return;
         if (!r) drawNote(c, 'empty');
         else if (r.fresh) spinReel(c, r);
-        else showPrize(c, r.p, r.at);
+        else showPrize(c, itemsOf(r.e), r.e.at);
       });
     }).catch(function () { if (current === c) drawNote(c, 'net'); });
   }
@@ -4188,18 +4269,18 @@
       host: ['Losowanie uruchamia Hubert', 'Pokaż mu ten kupon. Po zeskanowaniu jego telefonem nagroda się wylosuje.', 'Jestem Hubertem'],
       me: ['Jeszcze tylko Twój kod', 'Wpisz go raz. Ten telefon go zapamięta i następne kupony wylosuje od razu po skanie.', 'Wpisz kod'],
       net: ['Nie ma połączenia', 'Sprawdź internet i spróbuj jeszcze raz.', 'Spróbuj jeszcze raz'],
-      empty: ['Pula jest pusta', 'Wszystkie nagrody są już rozlosowane.', '']
+      empty: ['Pula jest pusta', 'Wszystkie nagrody są już rozlosowane. Jeśli masz jeszcze coś do rozdania, dopisz to w Panelu Mikołaja.', '']
     }[kind];
-    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><h3>' + t[0] + '</h3><p class="draw-msg">' + t[1] + '</p>' + (t[2] ? '<button type="button" class="tool" id="draw-act">' + t[2] + '</button>' : '') + '</div>';
+    ubody.innerHTML = '<div class="reward ' + c.tier + ' draw"><span class="reward-chip">Losowanie</span><h3>' + t[0] + '</h3><p class="draw-msg">' + t[1] + '</p>' + (t[2] ? '<button type="button" class="tool" id="draw-act">' + t[2] + '</button>' : '') + '</div>';
     if (t[2]) byId('draw-act').addEventListener('click', function () { if (kind === 'host' || kind === 'me') openHost(); else drawStage(c); });
   }
   function spinReel(c, r) {
     var n = r.pool.length, STOP = 24, W = 124;
-    if (still || n < 2) { showPrize(c, r.p, 0, n < 2); return; }
+    if (still || n < 2) { showPrize(c, r.add, 0, r.e); return; }
     /* the draw is already decided; the strip is laid out so that the drawn prize is the one under the pointer */
-    var shift = (STOP - r.pool.indexOf(r.p)) % n, cells = '';
+    var shift = (STOP - r.pool.indexOf(r.add[0])) % n, cells = '';
     for (var i = 0; i < STOP + 4; i++) cells += '<span><img alt="" src="nagrody/' + r.pool[((i - shift) % n + n) % n] + '-3d.webp"></span>';
-    ubody.innerHTML = '<div class="reward z draw"><span class="reward-chip">Losowanie</span><div class="reel" role="img" aria-label="Trwa losowanie"><div class="reel-strip">' + cells + '</div></div><p class="draw-msg">Losuję jedną z ' + n + ' nagród…</p></div>';
+    ubody.innerHTML = '<div class="reward ' + c.tier + ' draw"><span class="reward-chip">Losowanie</span><div class="reel" role="img" aria-label="Trwa losowanie"><div class="reel-strip">' + cells + '</div></div><p class="draw-msg">Losuję…</p></div>';
     var reel = ubody.querySelector('.reel'), strip = reel.firstChild, at = reel.clientWidth / 2 - STOP * W - W / 2, off = (anyOf(1000) / 1000 - .5) * W * .62;
     function tr(x) { return 'translate3d(' + x.toFixed(1) + 'px, 0, 0)'; }
     strip.style.transform = tr(0);
@@ -4209,20 +4290,22 @@
       strip.style.transform = tr(at);
       strip.animate([{ transform: tr(0) }, { transform: tr(at + off) }], { duration: 5600, easing: 'cubic-bezier(.13,.62,.12,1)', fill: 'forwards' }).onfinish = function () {
         strip.animate([{ transform: tr(at + off) }, { transform: tr(at) }], { duration: 420, delay: 160, easing: 'ease-in-out', fill: 'both' }).onfinish = function () {
-          setTimeout(function () { if (current === c) showPrize(c, r.p, 0); }, 260);
+          setTimeout(function () { if (current === c) showPrize(c, r.add, 0, r.e); }, 260);
         };
       };
     });
   }
-  /* the prize itself, in 3D; `at`: it was drawn earlier */
-  function showPrize(c, id, at, last) {
+  /* the prize itself, in 3D; `at`: it was drawn earlier; `e`: the whole entry when something was added to an earlier prize */
+  function showPrize(c, ids, at, e) {
     dropPrizes('coupon');
-    ubody.innerHTML = '<div class="reward z"><span class="reward-chip">Wylosowana nagroda</span><div class="reward-3d"><div class="p3d"></div><div class="p3d"></div></div><h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
-    byId('reward-name').textContent = GOLD_TEXT[id] || '';
-    byId('reward-desc').textContent = at ? 'Wylosowane ' + drawWhen(at) + '.' : last ? 'Ostatnia nagroda z puli.' : 'Za komplet 7 złotych piłek.';
+    var all = itemsOf(e), wide = ids.filter(function (id) { return id !== 'rurka' && id !== 'grinch'; }), tall = ids.filter(function (id) { return id === 'rurka' || id === 'grinch'; });
+    function cell(id) { return '<div class="p3d' + (id === 'rurka' && ids.length > 1 && (wide.length || tall.indexOf('grinch') !== -1) ? ' thin' : '') + '" data-p="' + id + '"></div>'; }
+    ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">' + (ids.length > 1 ? 'Wylosowane nagrody' : 'Wylosowana nagroda') + '</span><div class="reward-3d">' +
+      (wide.length ? '<div class="p3d-col">' + wide.map(cell).join('') + '</div>' : '') + tall.map(cell).join('') + '</div><h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
+    byId('reward-name').textContent = itemsText(ids);
+    byId('reward-desc').textContent = at ? 'Wylosowane ' + drawWhen(at) + '.' : all.length > ids.length ? 'Do tego, co już masz. Razem: ' + itemsText(all) + '.' : { b: 'Za 3 złote piłki.', s: 'Za 5 złotych piłek.', z: 'Za komplet 7 złotych piłek.' }[c.tier];
     byId('unlock-sub').textContent = 'Wesołych Świąt!';
-    var slots = ubody.querySelectorAll('.p3d');
-    putPrize('coupon', slots[0], id, .9); putPrize('coupon', slots[1], 'rurka', .8);
+    Array.prototype.forEach.call(ubody.querySelectorAll('.p3d'), function (el) { putPrize('coupon', el, el.getAttribute('data-p'), el.classList.contains('thin') ? .8 : .9); });
     if (still) return;
     ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: SPRING });
     if (at) return;
@@ -4246,28 +4329,14 @@
     }
     eb.textContent = { b: 'Brązowy kupon · 3 z 7 piłek', s: 'Srebrny kupon · 5 z 7 piłek', z: 'Złoty kupon · 7 z 7 piłek' }[c.tier];
     title.textContent = c.name;
-    if (c.tier === 'z') {   /* the hunt is over and only gold coupons were won: a parcel to open, with the prize inside */
-      var dr = inDraw(c);
-      sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. W paczce czeka ' + (dr ? 'losowanie.' : 'nagroda.');
-      if (dr) {
-        loadPrizes(GOLD_POOL.concat('rurka')).catch(noop);
-        GOLD_POOL.forEach(function (id) { new Image().src = 'nagrody/' + id + '-3d.webp'; });
-      }
-      showGift();
-      return;
+    var dr = inDraw(c);   /* a parcel to open, with the draw inside */
+    sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '.' + (dr ? ' W paczce czeka losowanie.' : '');
+    if (dr) {
+      loadPrizes(c.tier === 'z' ? ITEMS : SMALL).catch(noop);
+      (c.tier === 'z' ? ITEMS : SMALL).forEach(function (id) { new Image().src = 'nagrody/' + id + '-3d.webp'; });
     }
-    sub.textContent = 'Kupon nr ' + c.code.toUpperCase() + '. Wręcz prezent o tym numerze.';
-    ubody.innerHTML = '<div class="reward gift-no-card ' + c.tier + '"><span class="reward-chip">' + { b: 'Brązowy kupon', s: 'Srebrny kupon', z: 'Złoty kupon' }[c.tier] + '</span>' +
-      '<p class="gift-no-label">Prezent nr</p><p class="gift-no">' + GIFT_NO[c.tier] + '</p><p class="gift-no-for">dla: <b></b></p></div>';
-    ubody.querySelector('.gift-no-for b').textContent = c.name;
-    try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) {}
-    if (!still) {
-      ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.6) rotate(-4deg)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: SPRING });
-      setTimeout(function () { var r = ubody.getBoundingClientRect(); shards(r.left + r.width / 2, r.top + 90, ['#f0c35a', '#fff4c7', '#cf2e45', '#dcee4e', '#ffffff']); }, 250);
-    }
+    showGift();
   }
-  /* which gift Hubert hands over for each coupon */
-  var GIFT_NO = { b: 1, s: 2, z: 3 };
   function showGift() {
     var c = current, theme = { b: 'w2', s: 'w1', z: 'w0' }[c.tier];
     ubody.innerHTML = '<button type="button" class="big-gift ' + theme + '" id="big-gift" aria-label="Odpakuj nagrodę">' +
@@ -4278,14 +4347,11 @@
     g.addEventListener('click', function () { openBigGift(g); }, { once: true });
   }
   function openBigGift(g) {
-    var c = current, rw = rewardFor(c), r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var c = current, r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     function reveal() {
       if (current !== c) return;   /* closed in the meantime */
       if (inDraw(c)) { drawStage(c); return; }
-      ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">' + { b: 'Brązowa nagroda', s: 'Srebrna nagroda', z: 'Złota nagroda' }[c.tier] + '</span>' +
-        '<h3 id="reward-name"></h3><p id="reward-desc"></p></div>';
-      byId('reward-name').textContent = rw.name;
-      byId('reward-desc').textContent = rw.desc;
+      ubody.innerHTML = '<div class="reward ' + c.tier + '"><span class="reward-chip">Kupon gospodarza</span><h3>Nagrody dla gości</h3><p>Rozdajesz je, więc Twój kupon nie bierze udziału w losowaniu.</p></div>';
       byId('unlock-sub').textContent = 'Wesołych Świąt!';
       if (!still) {
         ubody.firstChild.animate([{ opacity: 0, transform: 'scale(.7) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: SPRING });
@@ -4316,10 +4382,116 @@
   var html = document.documentElement, splash = byId('splash'), splashDone = false;
   var visitor = restore('mikolaj-gosc', null);
   if (!visitor || typeof visitor.name !== 'string' || !visitor.name.trim()) visitor = null;
+  if (visitor) visitor.name = nick(visitor.name);
   function visitorName() { return visitor ? visitor.name : ''; }
   var AV = ['#dcee4e', '#f0c35a', '#ff8b9a', '#9be7ff', '#b9f0c9', '#f6b7ff', '#ffd27a'];
   function avColor(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return AV[h % AV.length]; }
-  function avatarHTML(name) { name = name || '?'; if (name === BOSS_NAME) return bossAvatar(); return '<span class="avatar" style="background:' + avColor(name) + '" aria-hidden="true">' + esc(name.charAt(0)) + '</span>'; }
+  /* ---------- tournament avatars: an animal, a hat, an extra and a background, all drawn in code ----------
+     Saved as "animal.hat.extra.background" in the player's own record. Every head shares the same anchor points
+     (eyes, nose, top), so each hat and extra fits each animal. */
+  var AVA = (function () {
+    var D = '#20262d';
+    function c(x, y, r, f) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"/>'; }
+    function el(x, y, a, b, f, rot) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + f + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '/>'; }
+    function p(d, f) { return '<path d="' + d + '" fill="' + f + '"/>'; }
+    function ln(d, s, w) { return '<path d="' + d + '" fill="none" stroke="' + s + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+    function two(fn) { return fn(-1) + fn(1); }
+    function X(s, d) { return 32 + s * d; }
+    function eyes(y, d, r) { return two(function (s) { return c(X(s, d || 7), y, r || 2.7, D) + c(X(s, d || 7) + .9, y - 1, (r || 2.7) * .36, '#fff'); }); }
+    function cheeks(y, d, f) { return two(function (s) { return el(X(s, d || 12), y, 3, 1.9, f || 'rgba(255,120,130,.42)'); }); }
+    function smile(y, w) { w = w || 3.4; return ln('M' + (32 - w) + ' ' + y + 'q' + w / 2 + ' 2.6 ' + w + ' 0q' + w / 2 + ' 2.6 ' + w + ' 0', D, 1.3); }
+    function nose(y, a, b, f) { return el(32, y, a || 2.8, b || 2, f || D) + el(31.2, y - .7, .9, .5, 'rgba(255,255,255,.55)'); }
+    function body(f, g) { return el(32, 66, 19, 14, f) + (g ? el(32, 68, 11, 12, g) : ''); }
+    function tri(s, x1, y1, x2, y2, x3, y3, f) { return p('M' + X(s, x1) + ' ' + y1 + 'Q' + X(s, (x1 + x2) / 2 + .6) + ' ' + ((y1 + y2) / 2 - 1.4) + ' ' + X(s, x2) + ' ' + y2 + 'Q' + X(s, (x2 + x3) / 2 - 1) + ' ' + ((y2 + y3) / 2 - 1) + ' ' + X(s, x3) + ' ' + y3 + 'Z', f); }
+    var ANIMALS = {
+      panda: { n: 'Panda', d: function () { return body('#2b3038') + two(function (s) { return c(X(s, 14), 25.5, 6.4, '#2b3038') + c(X(s, 14), 26, 3, '#4a515c'); }) + el(32, 39, 18, 15.6, '#fbfbf7') +
+        two(function (s) { return el(X(s, 7.4), 38.6, 4.9, 6, '#2b3038', s * -24) + c(X(s, 7), 38, 2.3, '#fff') + c(X(s, 6.7), 38.3, 1.5, D); }) + nose(44.6) + smile(47.4) + cheeks(45.5, 13); } },
+      kangur: { n: 'Kangur', d: function () { return body('#c4854c', '#f0d3b2') + two(function (s) { return el(X(s, 11), 18.5, 5, 11.5, '#c4854c', s * 16) + el(X(s, 11), 19.5, 2.7, 8.4, '#f3c9ae', s * 16); }) + el(32, 36.5, 15.6, 13.6, '#cf9058') + el(32, 45.6, 10.6, 8.4, '#f3dcc2') +
+        eyes(35.6, 7.6) + el(32, 41.6, 4.2, 2.9, D) + el(30.7, 40.7, 1.2, .7, 'rgba(255,255,255,.55)') + smile(47.4, 3.8) + cheeks(42, 13.4); } },
+      lis: { n: 'Lis', eye: 37, nose: 50, d: function () { return body('#ee7a2c', '#fff4e8') + two(function (s) { return tri(s, 18, 33, 16.4, 12.5, 4, 25, '#ee7a2c') + tri(s, 15.4, 28, 14.8, 17, 7.6, 24.4, '#5b2b17'); }) +
+        p('M13.4 35Q14.6 23 32 23T50.6 35Q49.6 45 32 54.4 14.4 45 13.4 35Z', '#f5873a') + two(function (s) { return p('M' + X(s, 18.5) + ' 36Q' + X(s, 9) + ' 37 ' + X(s, 5.4) + ' 43.6 ' + X(s, 3) + ' 46.6 32 47V54.4Q' + X(s, 16.6) + ' 46 ' + X(s, 18.5) + ' 36Z', '#fff6ec'); }) + eyes(37, 7.4) + nose(49.8, 3, 2.3) + cheeks(43.5, 12); } },
+      renifer: { n: 'Renifer', nose: 44, d: function () { return body('#9a6335', '#e9cda9') + two(function (s) { return ln('M' + X(s, 7) + ' 26C' + X(s, 8) + ' 18 ' + X(s, 13) + ' 16 ' + X(s, 13) + ' 8M' + X(s, 10.4) + ' 18.4Q' + X(s, 6.4) + ' 16 ' + X(s, 7) + ' 11.4M' + X(s, 12.4) + ' 15Q' + X(s, 17) + ' 15.4 ' + X(s, 19) + ' 11.4', '#6f4520', 2.9) + el(X(s, 17), 31, 6, 3.4, '#9a6335', s * -22) + el(X(s, 17), 31, 3.6, 1.8, '#e9b9a0', s * -22); }) +
+        el(32, 37.6, 14.6, 14.4, '#aa7141') + el(32, 45.6, 10, 7.6, '#ecd3b2') + eyes(35.4, 6.8) + c(32, 43.4, 3.8, '#e0283b') + c(30.8, 42.1, 1.1, 'rgba(255,255,255,.75)') + smile(48.6) + cheeks(41, 11.6); } },
+      pingwin: { n: 'Pingwin', nose: 43, d: function () { return body('#26313e', '#fff') + el(32, 38, 17.6, 16.6, '#2c3947') + two(function (s) { return c(X(s, 6.4), 38, 8.2, '#fff'); }) + el(32, 45, 11.4, 8, '#fff') + eyes(37.6, 6.6) + p('M27.6 42.4Q32 39.6 36.4 42.4 34.4 47.2 32 47.6 29.6 47.2 27.6 42.4Z', '#f79a2b') + ln('M28.6 43.2Q32 44.6 35.4 43.2', '#c96f10', 1) + cheeks(44, 11.4) + p('M30.6 21.8Q31 17.6 34.8 16.8 33.4 19 34 21.8Z', '#2c3947'); } },
+      mis: { n: 'Miś polarny', d: function () { return body('#e6eff5') + two(function (s) { return c(X(s, 13.6), 26, 6, '#eaf2f7') + c(X(s, 13.6), 26.6, 3.2, '#bfd3e0'); }) + el(32, 39, 17.4, 15.4, '#f7fbfd') + el(32, 45.4, 8.6, 6.4, '#dce8f0') + eyes(37, 7) + nose(43, 3.4, 2.4) + smile(46.6) + cheeks(43.6, 12.6); } },
+      koala: { n: 'Koala', nose: 41, d: function () { return body('#8e9aa6', '#dfe5ea') + two(function (s) { return c(X(s, 17), 30, 9, '#8e9aa6') + c(X(s, 17), 30.6, 5.6, '#efc6cf'); }) + el(32, 38.6, 16, 15.2, '#a0abb6') + eyes(36.6, 8.4) + el(32, 41, 4.2, 5.8, '#343b44') + el(30.6, 38.4, 1.2, 1.7, 'rgba(255,255,255,.4)') + smile(49, 3) + cheeks(43.6, 11.4); } },
+      krolik: { n: 'Królik', nose: 43, d: function () { return body('#f1e6e0') + two(function (s) { return el(X(s, 8.4), 16, 4.9, 12.4, '#f1e6e0', s * 9) + el(X(s, 8.4), 17, 2.6, 9.4, '#f3a9b8', s * 9); }) + el(32, 39.4, 16.4, 14.8, '#fbf4ef') + eyes(37.4, 7.2) + p('M29.6 41.8H34.4Q34.2 44.2 32 45 29.8 44.2 29.6 41.8Z', '#ef7f95') + smile(46, 3.2) + '<rect x="30.2" y="48" width="3.6" height="3.6" rx=".9" fill="#fff" stroke="#d8cbc4" stroke-width=".6"/>' + cheeks(44, 12); } },
+      sowa: { n: 'Sowa', nose: 43, d: function () { return body('#7d5638', '#e7c795') + two(function (s) { return tri(s, 16.6, 33, 15.6, 14, 4, 24, '#7d5638'); }) + el(32, 38.6, 17.4, 15.8, '#94684a') + two(function (s) { return c(X(s, 7.6), 37, 8.4, '#f4dcae') + c(X(s, 7.6), 37, 6.6, '#fff') + c(X(s, 7), 37, 4, D) + c(X(s, 7) + 1.3, 35.6, 1.3, '#fff'); }) + p('M29 41.6Q32 39.4 35 41.6 34 46.4 32 47.6 30 46.4 29 41.6Z', '#f5a623') + ln('M28 62l2 2 2-2 2 2 2-2', '#94684a', 1.3); } },
+      szop: { n: 'Szop', nose: 45, d: function () { return body('#7c858f', '#dfe4e8') + two(function (s) { return tri(s, 17, 32, 15.4, 15.4, 5, 24.6, '#5a626c') + tri(s, 14.2, 27.6, 13.8, 19, 8, 24.4, '#d5dbe0'); }) + el(32, 38.6, 17.4, 15, '#8f98a2') + p('M15.6 35Q23 28.6 32 33.6 41 28.6 48.4 35 47 44.6 38.4 44.4 34 44 32 40 30 44 25.6 44.4 17 44.6 15.6 35Z', '#3b424b') + two(function (s) { return ln('M' + X(s, 15) + ' 32.6Q' + X(s, 8) + ' 28.6 ' + X(s, 3.4) + ' 31.8', '#fff', 2.4); }) + el(32, 46.4, 7.8, 5.8, '#f4f6f8') +
+        two(function (s) { return c(X(s, 7.4), 37.4, 2.9, '#fff') + c(X(s, 7.2), 37.6, 2, D) + c(X(s, 7.2) + .7, 36.8, .7, '#fff'); }) + nose(44.4) + smile(47.2, 3); } },
+      zaba: { n: 'Żaba', eye: 27, ex: 9, nose: 41, hat: [-5, .8], d: function () { return body('#4fa53a', '#d6efae') + two(function (s) { return c(X(s, 9.4), 27, 8, '#5fb946'); }) + el(32, 40, 18.4, 13.6, '#66c24c') + el(32, 46.4, 13, 6.2, '#a5dc7d') + two(function (s) { return c(X(s, 9.4), 26.6, 5.5, '#fff') + c(X(s, 9), 27, 3, D) + c(X(s, 9) + 1, 25.9, 1, '#fff') + c(X(s, 1.7), 39.4, .75, '#2f6f22'); }) + ln('M20.6 42.6Q32 51.4 43.4 42.6', '#2c5b20', 1.7) + cheeks(41, 14.6); } },
+      tygrys: { n: 'Tygrys', d: function () { return body('#f29a2e', '#fff1dc') + two(function (s) { return c(X(s, 13.4), 25.6, 6, '#f29a2e') + c(X(s, 13.4), 26.2, 3.2, '#ffe0c2'); }) + el(32, 39, 17.6, 15.4, '#f8a53a') + el(32, 46, 9.6, 6.8, '#fff6e8') + ln('M32 24.6V30M27.2 25.6 28.4 29.6M36.8 25.6 35.6 29.6', D, 2.2) + two(function (s) { return ln('M' + X(s, 17) + ' 35.6H' + X(s, 13) + 'M' + X(s, 17) + ' 40.4H' + X(s, 13.4) + 'M' + X(s, 15.4) + ' 45H' + X(s, 12.4), D, 2.1); }) + eyes(36.8, 7) + nose(43, 3, 2.1, '#d9536a') + smile(46.2); } },
+      lew: { n: 'Lew', d: function () { var m = '', i; for (i = 0; i < 14; i++) { var a = i / 14 * 6.283; m += c((32 + Math.cos(a) * 17.6).toFixed(1), (38 + Math.sin(a) * 16).toFixed(1), 6, i % 2 ? '#a8571c' : '#b9651f'); } return body('#efb04a') + m + el(32, 38, 18, 16.6, '#b9651f') + two(function (s) { return c(X(s, 11.6), 27.4, 4.4, '#efb04a') + c(X(s, 11.6), 27.8, 2.2, '#d98a35'); }) + el(32, 39.4, 14.4, 13.2, '#f6bf5c') + el(32, 45.6, 8.2, 5.8, '#fff1d8') + eyes(37.4, 6.2) + p('M29 41.6H35Q34.6 44.4 32 45.2 29.4 44.4 29 41.6Z', '#7a3b1c') + smile(46.4, 3) + cheeks(43.4, 10.6); } },
+      kot: { n: 'Kot', nose: 43, d: function () { return body('#59616e', '#e9ecf0') + two(function (s) { return tri(s, 17, 33, 16, 13.4, 4.4, 24.6, '#59616e') + tri(s, 14.4, 28, 14.2, 18, 7.6, 24.4, '#f2a8b6'); }) + el(32, 39, 17.4, 14.8, '#6a7381') + el(32, 46, 8.6, 6.2, '#f1f3f6') + p('M29 24.4Q32 23.6 35 24.4L32 34Z', '#f1f3f6') + two(function (s) { return el(X(s, 7.4), 37.2, 3.8, 4.2, '#c9e265') + el(X(s, 7.2), 37.4, 1.7, 3.6, D) + c(X(s, 7.2) + .8, 35.8, .9, '#fff') + ln('M' + X(s, 11.6) + ' 44.6L' + X(s, 20.4) + ' 42.8M' + X(s, 11.6) + ' 46.8L' + X(s, 20) + ' 47.8', '#dfe3e8', 1); }) + p('M29.8 42H34.2Q34 44.2 32 45 30 44.2 29.8 42Z', '#ef7f95') + smile(46, 3); } },
+      jez: { n: 'Jeż', nose: 45, d: function () { var m = 'M', i, n = 26; for (i = 0; i < n; i++) { var a = Math.PI * (.93 + 1.14 * i / (n - 1)), r = i % 2 ? 23 : 17.6; m += (i ? 'L' : '') + (32 + Math.cos(a) * r).toFixed(1) + ' ' + (39 + Math.sin(a) * r * .98).toFixed(1); } return body('#6d4a30', '#f0d5b3') + p(m + 'L46 52H18Z', '#6d4a30') + two(function (s) { return c(X(s, 13), 31.4, 4, '#e2bb92'); }) + p('M17.6 41Q18 30 25 31 29 31.6 32 34.6 35 31.6 39 31 46 30 46.4 41 45 53.4 32 53.4T17.6 41Z', '#f3d9b8') + eyes(39.6, 6.6) + el(32, 45, 3.4, 2.6, D) + el(31, 44, 1, .6, 'rgba(255,255,255,.6)') + smile(48.4, 3) + cheeks(45.4, 10.6); } }
+    };
+    function hatAt(a, s) { var h = a.hat; return h ? '<g transform="translate(' + (32 - 32 * h[1]).toFixed(1) + ' ' + (h[0] + 24 - 24 * h[1]).toFixed(1) + ') scale(' + h[1] + ')">' + s + '</g>' : s; }
+    var HATS = {
+      brak: { n: 'Bez czapki', d: '' },
+      mikolaj: { n: 'Czapka Mikołaja', d: p('M17.6 25.6C18.4 11.6 29 5.4 39 7.4 47.6 9.2 52.4 15.6 54.4 24 50.8 18.6 47 17.2 44.4 17.8 46 20 46.6 22.8 46.6 25.6Z', '#d8283d') + p('M36 7.2C41.6 10.6 45 14.8 44.4 17.8 47 17.2 50.8 18.6 54.4 24 52.4 15.6 47.6 9.2 39 7.4Z', '#b01d30') + '<rect x="15" y="21.6" width="34" height="7.4" rx="3.7" fill="#fff"/>' + c(54.2, 25.6, 4, '#fff') },
+      elf: { n: 'Czapka elfa', d: p('M17.6 25C20 14 26 6.6 34.6 3.6 35.4 7.6 43.6 13 46.4 25Z', '#2f9e55') + p('M15.4 22.4 19 28.8 23.2 23.6 27.6 29.4 32 23.8 36.4 29.4 40.8 23.6 45 28.8 48.6 22.4 45.4 20.4H18.6Z', '#cf2e45') + c(34.6, 4.6, 3, '#f0c35a') + ln('M22 17.6Q31 14.6 40.6 15.8', '#1f7a3f', 1.6) },
+      zimowa: { n: 'Czapka z pomponem', d: p('M16.6 26C16.6 13.6 23 8.6 32 8.6S47.4 13.6 47.4 26Z', '#2f7fd1') + p('M17.2 19.4Q32 14 46.8 19.4L46.2 16.4Q32 11 17.8 16.4Z', '#fff') + '<rect x="14.8" y="22" width="34.4" height="7" rx="3.5" fill="#1f5fa3"/>' + ln('M20 23.6V27.4M26 23.6V27.4M32 23.6V27.4M38 23.6V27.4M44 23.6V27.4', '#3f8fdf', 1.4) + c(32, 7.4, 4.6, '#fff') },
+      opaska: { n: 'Opaska tenisowa', d: p('M14.6 29.4Q32 19.6 49.4 29.4L48.4 23.4Q32 14.2 15.6 23.4Z', '#fff') + p('M14.9 27.6Q32 18 49.1 27.6L48.8 25.6Q32 16 15.2 25.6Z', '#cf2e45') + c(32, 21, 4.2, '#d7ee3f') + ln('M29.4 18Q31.6 21 29.4 24M34.6 18Q32.4 21 34.6 24', '#fff', 1) },
+      nauszniki: { n: 'Nauszniki', d: ln('M14.4 36C12.6 17 23 11.4 32 11.4S51.4 17 49.6 36', '#cf2e45', 3.4) + el(13.8, 38.6, 5.2, 7, '#ff8fa0') + el(50.2, 38.6, 5.2, 7, '#ff8fa0') + el(12.8, 37, 2, 3, 'rgba(255,255,255,.45)') + el(49.2, 37, 2, 3, 'rgba(255,255,255,.45)') },
+      rogi: { n: 'Opaska z rogami', d: ln('M15.6 28Q32 16 48.4 28', '#7b1f2f', 3) + two(function (s) { return ln('M' + X(s, 9.4) + ' 22.4C' + X(s, 9) + ' 16 ' + X(s, 15) + ' 14.6 ' + X(s, 15.4) + ' 7.6M' + X(s, 11.4) + ' 16.4Q' + X(s, 7.6) + ' 13.6 ' + X(s, 8.6) + ' 9M' + X(s, 14.4) + ' 13.4Q' + X(s, 18.4) + ' 14 ' + X(s, 20.4) + ' 10.8', '#8d5a2b', 3); }) + c(32, 21.6, 2.4, '#f0c35a') },
+      korona: { n: 'Korona', d: p('M18.4 26.6 15.6 11.6 24 17.6 32 7.4 40 17.6 48.4 11.6 45.6 26.6Q32 22.6 18.4 26.6Z', '#f4c542') + p('M18.4 26.6 17.8 23.4Q32 19.4 46.2 23.4L45.6 26.6Q32 22.6 18.4 26.6Z', '#d99a1c') + c(32, 8.2, 2.2, '#e0283b') + c(16, 12, 1.9, '#4fb3ff') + c(48, 12, 1.9, '#4fb3ff') + c(32, 18, 2, '#4ec46f') },
+      kokarda: { n: 'Kokarda', d: p('M32 19.6C24 9.6 16.4 12.6 17.6 19.6S25 28 32 19.6C40 9.6 47.6 12.6 46.4 19.6S39 28 32 19.6Z', '#ee3f73') + p('M31 20C26 16 21.6 16 21.4 19.6S26 23.4 31 20ZM33 20C38 16 42.4 16 42.6 19.6S38 23.4 33 20Z', '#c32457') + '<rect x="28.4" y="15.6" width="7.2" height="8.4" rx="3" fill="#ff6d97"/>' },
+      cylinder: { n: 'Cylinder', d: p('M20.6 24 19.4 7.4Q32 4.4 44.6 7.4L43.4 24Z', '#2a2f3a') + p('M20.4 19.4Q32 22.4 43.6 19.4L43.3 24Q32 27 20.7 24Z', '#cf2e45') + el(32, 25, 18.4, 3.9, '#363c49') + p('M20.6 23.4Q32 27 43.4 23.4L43.5 21.6Q32 25 20.5 21.6Z', '#cf2e45') + two(function (s) { return p('M' + X(s, 6) + ' 19.4Q' + X(s, 11) + ' 14.6 ' + X(s, 13) + ' 18.6 ' + X(s, 10.6) + ' 22 ' + X(s, 6) + ' 19.4Z', '#3fae62'); }).replace(/^/, '') + c(31.4, 21, 1.6, '#ff5a6e') }
+    };
+    var EXTRAS = {
+      brak: { n: 'Bez dodatku', d: function () { return ''; } },
+      okulary: { n: 'Okulary', d: function (y, dx) { return two(function (s) { return '<circle cx="' + X(s, dx) + '" cy="' + y + '" r="6" fill="rgba(255,255,255,.2)" stroke="#b5722a" stroke-width="1.9"/>'; }) + ln('M' + (32 - dx + 6) + ' ' + y + 'Q32 ' + (y - 2.4) + ' ' + (32 + dx - 6) + ' ' + y, '#b5722a', 1.9); } },
+      ciemne: { n: 'Okulary przeciwsłoneczne', d: function (y, dx) { return two(function (s) { return p('M' + X(s, dx - 6.4) + ' ' + (y - 4.4) + 'H' + X(s, dx + 6.8) + 'Q' + X(s, dx + 6.6) + ' ' + (y + 5) + ' ' + X(s, dx) + ' ' + (y + 5) + 'T' + X(s, dx - 6.4) + ' ' + (y - 4.4) + 'Z', '#14181e'); }) + '<rect x="' + (32 - dx) + '" y="' + (y - 4.4) + '" width="' + 2 * dx + '" height="2.2" fill="#14181e"/>' + two(function (s) { return ln('M' + (X(s, dx) - 3) + ' ' + (y + 1.4) + 'l3-3.6', 'rgba(255,255,255,.55)', 1.4); }); } },
+      gwiazdki: { n: 'Gwiezdne okulary', d: function (y, dx) { function st(x) { var o = '', i; for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4 : 7.8; o += (i ? 'L' : 'M') + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + .6 + Math.sin(a) * r).toFixed(1); } return '<path d="' + o + 'Z" fill="#ff5f8f" stroke="#ffe066" stroke-width="1.5" stroke-linejoin="round"/>' + c(x - 1.4, y - .8, 1.1, 'rgba(255,255,255,.7)'); } return st(32 - dx - .6) + st(32 + dx + .6); } },
+      nos: { n: 'Czerwony nos', d: function (y, dx, ny) { return c(32, ny, 5, '#e0283b') + c(30.4, ny - 1.8, 1.5, 'rgba(255,255,255,.75)'); } },
+      wasy: { n: 'Wąsy', d: function (y, dx, ny) { return p('M32 ' + (ny + 2.2) + 'C29 ' + (ny + .2) + ' 25.6 ' + (ny + 1) + ' 24 ' + (ny + 3.4) + ' 22.6 ' + (ny + 5.2) + ' 20.6 ' + (ny + 4.6) + ' 20 ' + (ny + 3) + ' 19.8 ' + (ny + 8) + ' 28.6 ' + (ny + 9) + ' 32 ' + (ny + 4.8) + ' 35.4 ' + (ny + 9) + ' 44.2 ' + (ny + 8) + ' 44 ' + (ny + 3) + ' 43.4 ' + (ny + 4.6) + ' 41.4 ' + (ny + 5.2) + ' 40 ' + (ny + 3.4) + ' 38.4 ' + (ny + 1) + ' 35 ' + (ny + .2) + ' 32 ' + (ny + 2.2) + 'Z', '#4a2a16'); } },
+      szalik: { n: 'Szalik', low: 1, d: function () { return p('M16 52Q32 60.6 48 52L49.6 57.4Q32 67 14.4 57.4Z', '#d8283d') + p('M38 57 47 55.6 48.6 66H39.6Z', '#b01d30') + ln('M20.4 54.6 19.4 59.4M26.4 56.8 26 61.8M32.6 57.4V62.6', '#fff', 2) + ln('M40 61.4 48 60.2', '#fff', 1.8); } },
+      muszka: { n: 'Muszka', low: 1, d: function () { return p('M32 57.4 21.4 51.4Q19.6 57.4 21.4 63.4ZM32 57.4 42.6 51.4Q44.4 57.4 42.6 63.4Z', '#2f9e55') + two(function (s) { return c(X(s, 7.6), 55, 1.2, '#fff') + c(X(s, 7.6), 59.8, 1.2, '#fff'); }) + '<rect x="28.8" y="54" width="6.4" height="6.8" rx="2.4" fill="#f0c35a"/>'; } },
+      laska: { n: 'Cukrowa laska', low: 1, d: function () { return ln('M50.6 62V44.4C50.6 37.4 59.6 37.4 59.4 44', '#fff', 5) + '<path d="M50.6 62V44.4C50.6 37.4 59.6 37.4 59.4 44" fill="none" stroke="#d8283d" stroke-width="5" stroke-dasharray="3.2 3.2"/>'; } },
+      pilka: { n: 'Piłka tenisowa', low: 1, d: function () { return c(50, 53, 8, '#d7ee3f') + ln('M44.6 47.6Q49.4 53 45 59M55.6 47.4Q50.8 53 55.4 58.6', '#fff', 1.6) + el(47.4, 48.4, 2.2, 1.2, 'rgba(255,255,255,.5)', -30); } }
+    };
+    var BGS = [['Limonka', '#dcee4e'], ['Miód', '#f6c453'], ['Koral', '#ff8f86'], ['Róż', '#f7a8d0'], ['Fiolet', '#b79bf2'], ['Niebo', '#8ed3ff'], ['Morze', '#4fb7b5'], ['Mięta', '#a8ecc6'], ['Bordo', '#a93248'], ['Noc', '#2d4a7c']];
+    var A = Object.keys(ANIMALS), H = Object.keys(HATS), E = Object.keys(EXTRAS), cache = {};
+    function parse(s) {
+      var m = String(s || '').split('.');
+      return ANIMALS.hasOwnProperty(m[0]) ? { a: m[0], h: HATS.hasOwnProperty(m[1]) ? m[1] : 'brak', x: EXTRAS.hasOwnProperty(m[2]) ? m[2] : 'brak', b: BGS[+m[3]] ? +m[3] : 0 } : null;
+    }
+    function str(o) { return [o.a, o.h, o.x, o.b].join('.'); }
+    function svg(s) {
+      if (cache[s]) return cache[s];
+      var o = parse(s), a = ANIMALS[o.a], x = EXTRAS[o.x], y = a.eye || 37, dx = a.ex || 7.2, ny = a.nose || 43.6;
+      return (cache[s] = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + BGS[o.b][1] + '"/><path d="M0 0H64V22Q32 34 0 22Z" fill="rgba(255,255,255,.16)"/>' + a.d() + x.d(y, dx, ny) + hatAt(a, HATS[o.h].d) + '</svg>');
+    }
+    /* until somebody builds their own, the name picks an animal */
+    function byName(n, taken) {
+      var h = parseInt(fnv('zwierzak|' + n), 16) >>> 0, i = h % A.length, k = 0;
+      while (taken && taken[i] && k++ < A.length) i = (i + 1) % A.length;
+      if (taken) taken[i] = 1;
+      return [A[i], 'brak', 'brak', (h >>> 8) % BGS.length].join('.');
+    }
+    function rnd(n) { return Math.floor(Math.random() * n); }
+    function random() { return [A[rnd(A.length)], H[1 + rnd(H.length - 1)], E[rnd(3) ? 1 + rnd(E.length - 1) : 0], rnd(BGS.length)].join('.'); }
+    return { A: A, H: H, E: E, B: BGS, name: function (k, id) { return k === 'a' ? ANIMALS[id].n : k === 'h' ? HATS[id].n : k === 'x' ? EXTRAS[id].n : BGS[id][0]; }, parse: parse, str: str, svg: svg, byName: byName, random: random };
+  })();
+  var myAva = restore('mikolaj-awatar', ''), avaMap = null, avaFor = null;
+  if (!AVA.parse(myAva)) myAva = '';
+  /* the avatar somebody built (the phone they used last wins), or the animal their name picks */
+  function avaOf(name) {
+    if (myAva && visitor && name === visitor.name) return myAva;
+    if (!avaMap || avaFor !== players) {
+      var seen = {}; avaMap = {}; avaFor = players;
+      Object.keys(players || {}).forEach(function (u) {
+        var q = players[u], k = q && q.name && AVA.parse(q.avatar) ? normName(q.name) : '';
+        if (k && !(seen[k] > (q.lastSeen || 0))) { seen[k] = q.lastSeen || 0; avaMap[k] = AVA.str(AVA.parse(q.avatar)); }
+      });
+      /* the same on every phone: names in one fixed order, each next one takes an animal nobody has yet */
+      var names = {}, taken = {};
+      Object.keys(players || {}).forEach(function (u) { if (players[u] && players[u].name) names[normName(players[u].name)] = 1; });
+      Object.keys(names).sort().forEach(function (k) { var a = AVA.byName(k, taken); if (!avaMap[k]) avaMap[k] = a; });
+    }
+    return avaMap[normName(name)] || AVA.byName(normName(name));
+  }
+  function avatarHTML(name) { name = name || '?'; if (name === BOSS_NAME) return bossAvatar(); return '<span class="avatar" aria-hidden="true">' + AVA.svg(avaOf(name)) + '</span>'; }
   function listNames(a) {
     if (a.length === 1) return a[0];
     if (a.length === 2) return a[0] + ' i ' + a[1];
@@ -4587,16 +4759,16 @@
   function switchAccount(v, sym) {
     if (!FB || !FB.A || !fbConnected) { nameError('Brak internetu. Połącz się i spróbuj jeszcze raz.', false); return; }
     var go = byId('splash-go'); go.disabled = true; go.textContent = 'Zakładam konto…';
-    ['mikolaj-zlote', 'mikolaj-uklad', 'mikolaj-kupon', 'mikolaj-bez-kodu', KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    ['mikolaj-zlote', 'mikolaj-uklad', 'mikolaj-kupon', 'mikolaj-bez-kodu', 'mikolaj-awatar', KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('mikolaj-trening-') === 0) localStorage.removeItem(k); } } catch (e) {}
-    store('mikolaj-gosc', { name: v, sym: sym, since: new Date().toISOString() });
+    store('mikolaj-gosc', { name: nick(v), sym: sym, since: new Date().toISOString() });
     try { sessionStorage.setItem('mikolaj-nowe', '1'); } catch (e) {}
     var bye = function () { location.reload(); };
     FB.D.set(R('players/' + myUid + '/online'), false).catch(noop)
       .then(function () { return FB.A.signOut(FB.auth); }).then(bye, bye);
   }
   function acceptName(v, sym) {
-    visitor = { name: v, sym: sym, since: (visitor && visitor.since) || new Date().toISOString() };
+    visitor = { name: nick(v), sym: sym, since: (visitor && visitor.since) || new Date().toISOString() };
     store('mikolaj-gosc', visitor); store('mikolaj-bez-kodu', 0);
     renderHello(); syncPlayer(); renderLobby();
     if (currentView === 'szukanie') renderSheet();
@@ -4607,7 +4779,11 @@
   }
 
   /* ---------- the name is the account: the same name on another phone (or after clearing the browser) brings the balls back ---------- */
-  function normName(n) { return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function normName(n) {
+    n = String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    for (var i = 0; NICKS && i < NICKS.length; i++) if (n.normalize('NFC') === NICKS[i][1].toLowerCase()) return NICKS[i][0];
+    return n;
+  }
   var restoreDone = false, ncRestore = null;
   function restoreCandidate() {
     if (!visitor || !myUid || !visitor.sym) return null;
@@ -5503,6 +5679,7 @@ function createSafe(opts) {
   function renderRoster() {
     var open = !!(gate && gate.open), now = Date.now(), list = [];
     var P = people();
+    renderAvaCard();
     Object.keys(P.groups).forEach(function (id) {
       var g = P.groups[id], r = P.rep[id], j = g.some(hasJoined), on = g.indexOf(myUid) !== -1 || g.some(function (u) { return !!players[u].online; });
       if (!on && !j) return;
@@ -5516,11 +5693,10 @@ function createSafe(opts) {
     var nIn = list.filter(function (e) { return e.j; }).length, nOut = list.filter(function (e) { return !e.j && e.on; }).length;
     byId('people-label').textContent = open ? 'Gracze turnieju' : 'Na stronie teraz';
     byId('ro-count').innerHTML = open ? '<b>' + nIn + '</b>w turnieju' + (nOut ? ' · ' + nOut + ' jeszcze nie' : '') : list.length ? '<b>' + list.length + '</b>' + plural(list.length, ['osoba', 'osoby', 'osób']) : '';
-    var mySym = visitor && visitor.sym ? symOf(visitor.sym) : null;
     setHTML(byId('game-people'), list.map(function (e) {
       var me = e.uid === myUid, cls = 'ro-tile' + (e.j ? ' in' : '') + (me ? ' me' : '') + (!e.on ? ' off' : '') + (rosterNew[e.uid] > now ? ' new' : '');
-      var av = me && mySym ? '<span class="ro-av ro-sym" aria-hidden="true">' + mySym[1] + '</span>' : '<span class="ro-av" style="background:' + avColor(e.name) + '" aria-hidden="true">' + esc(e.name.charAt(0)) + '</span>';
-      var stt = !open ? (me ? 'to Ty' : 'na stronie') : e.j ? (me ? 'Ty · w turnieju' : !e.on ? 'w turnieju · poza stroną' : 'w turnieju') : (me ? 'Ty · jeszcze nie w turnieju' : 'jeszcze nie w turnieju');
+      var av = '<span class="ro-av" aria-hidden="true"><i>' + AVA.svg(avaOf(e.name)) + '</i></span>';
+      var stt = open && e.j && isHostUid(e.uid) ? (me ? 'Ty · gospodarz' : 'gospodarz') : !open ? (me ? 'to Ty' : 'na stronie') : e.j ? (me ? 'Ty · w turnieju' : !e.on ? 'w turnieju · poza stroną' : 'w turnieju') : (me ? 'Ty · jeszcze nie w turnieju' : 'jeszcze nie w turnieju');
       return '<div class="' + cls + '">' + av + '<span class="ro-tx"><b>' + esc(e.name) + '</b><small>' + stt + '</small></span></div>';
     }).join('') || '<p class="ro-empty">Nikogo jeszcze nie ma.</p>');
     if (fresh.length && !still) {
@@ -5530,6 +5706,49 @@ function createSafe(opts) {
       clearTimeout(tickerT); tickerT = setTimeout(function () { tk.textContent = ''; }, 4500);
     }
   }
+  /* ---------- the avatar builder ---------- */
+  var avaDraft = null, avaTab = 'a', avaLists = { a: AVA.A, h: AVA.H, x: AVA.E, b: AVA.B.map(function (b, i) { return i; }) };
+  function renderAvaCard() {
+    byId('ava-card').hidden = !visitor;
+    if (!visitor) return;
+    setHTML(byId('ava-now'), AVA.svg(avaOf(visitor.name)));
+    byId('ava-note').textContent = myAva ? avaWords(AVA.parse(myAva)) : 'Wybierz zwierzaka, czapkę i dodatki.';
+    var b = byId('ava-open'); b.textContent = myAva ? 'Zmień' : 'Zbuduj'; b.className = myAva ? 'tool' : 'cta';
+  }
+  function avaWords(o) { return [AVA.name('a', o.a)].concat(o.h === 'brak' ? [] : [AVA.name('h', o.h).toLowerCase().replace('mikołaja', 'Mikołaja')], o.x === 'brak' ? [] : [AVA.name('x', o.x).toLowerCase()]).join(', '); }
+  function avaShow(pop) {
+    var big = byId('ava-big');
+    big.innerHTML = AVA.svg(AVA.str(avaDraft));
+    byId('ava-words').textContent = avaWords(avaDraft);
+    Array.prototype.forEach.call(byId('ava-tabs').children, function (b) { b.setAttribute('aria-selected', b.getAttribute('data-k') === avaTab ? 'true' : 'false'); });
+    byId('ava-grid').innerHTML = avaLists[avaTab].map(function (id) {
+      var o = { a: avaDraft.a, h: avaDraft.h, x: avaDraft.x, b: avaDraft.b }; o[avaTab] = id;
+      return '<button type="button" data-v="' + id + '" aria-label="' + AVA.name(avaTab, id) + '" aria-pressed="' + (avaDraft[avaTab] === id) + '">' + AVA.svg(AVA.str(o)) + '</button>';
+    }).join('');
+    if (pop && !still) big.animate([{ transform: 'scale(.9) rotate(-3deg)' }, { transform: 'none' }], { duration: 420, easing: SPRING });
+  }
+  function openAva() {
+    if (!visitor || gameActive) return;
+    avaDraft = AVA.parse(avaOf(visitor.name)); avaTab = 'a'; avaShow(false);
+    var m = byId('ava-modal'); m.hidden = false;
+    if (!still) m.firstElementChild.animate([{ opacity: 0, transform: 'translateY(24px) scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: SPRING });
+  }
+  function closeAva() {
+    if (byId('ava-modal').hidden) return;
+    byId('ava-modal').hidden = true;
+    myAva = AVA.str(avaDraft); store('mikolaj-awatar', myAva);
+    if (FB && myUid) FB.D.update(R('players/' + myUid), { avatar: myAva }).catch(noop);
+    renderAvaCard(); renderRoster();
+  }
+  byId('ava-open').addEventListener('click', openAva);
+  byId('ava-ok').addEventListener('click', closeAva);
+  byId('ava-modal').addEventListener('click', function (e) { if (e.target === this) closeAva(); });
+  byId('ava-rnd').addEventListener('click', function () { avaDraft = AVA.parse(AVA.random()); avaShow(true); });
+  byId('ava-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) { avaTab = b.getAttribute('data-k'); avaShow(false); } });
+  byId('ava-grid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-v]'); if (!b) return;
+    var v = b.getAttribute('data-v'); avaDraft[avaTab] = avaTab === 'b' ? +v : v; avaShow(true);
+  });
   /* the big status at the top of the tab */
   var lhLast = '';
   function lobbyHero(st, active, nextIdx) {
@@ -5584,7 +5803,7 @@ function createSafe(opts) {
         return FB.D.get(R('game/gate')).then(function (gs) {
           var cur = gs.val(), keep = !!(cur && cur.open && cur.id), id = keep ? cur.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           return FB.D.set(R('safe'), { sign: sign, at: FB.D.serverTimestamp() })
-            .then(function () { return keep ? null : FB.D.set(R('game/gate'), { id: id, open: true, at: FB.D.serverTimestamp(), by: who }); })
+            .then(function () { return keep ? null : FB.D.set(R('game/gate'), { id: id, open: true, at: FB.D.serverTimestamp(), by: who, host: myUid }); })
             .then(function () { return FB.D.set(R('joins/' + myUid), { sign: sign, gate: id, name: who, at: FB.D.serverTimestamp() }); });
         }).then(function () { return true; }, function () { return 'Nie udało się zamknąć sejfu. Sprawdź internet.'; });
       },
@@ -5616,6 +5835,7 @@ function createSafe(opts) {
         var sgn = r.mode === 'host' ? signInfo(r.sign) : null;
         toast(r.mode === 'host' ? 'Sejf zamknięty. Ogłoś znak' + (sgn ? ' „' + sgn.name + '”' : '') + ' i rozpocznij turniej!' : 'Jesteś w turnieju! Czekaj na start.');
         renderLobby();
+        if (r.mode !== 'host' && !myAva && !roundLive(gameState)) setTimeout(function () { if (!gameActive && !myAva && currentView === 'turniej' && !roundLive(gameState)) openAva(); }, 900);
         if (gameState) onGameState(gameState);
       },
       onClose: function () {},
@@ -5763,14 +5983,15 @@ function createSafe(opts) {
     }).catch(noop);
     D.get(R('hosts/' + myUid)).then(function (s) { if (s.exists()) becomeHost(true); hostChecked = true; askHost(); }).catch(noop);
     if (currentView === 'szukanie') renderSheet();
-    D.onValue(R('players'), function (s) { players = s.val() || {}; playersLoaded = true; lobbyLater(); tryRestore(); }, noop);
+    D.onValue(R('players'), function (s) { players = nickAll(s.val() || {}); playersLoaded = true; lobbyLater(); tryRestore(); }, noop);
     D.onValue(R('game/gate'), function (s) { gate = s.val(); gateLoaded = true; hostAutoJoin(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
     D.onValue(R('joins/' + myUid), function (s) { myJoin = s.val(); syncInGate(); lobbyLater(); if (joinedNow() && gameState) onGameState(gameState); }, noop);
     D.onValue(R('game/state'), function (s) { gsLoaded = true; onGameState(s.val()); }, noop);
     D.onValue(D.query(R('game/scores'), D.limitToLast(30)), function (s) { scoreSnap = s; onScores(); }, noop);
     D.onValue(R('game/history'), function (s) {
       var v = s.val() || {};
-      draws = v[DRAW] || {}; delete v[DRAW]; drawsReady = true;
+      draws = v[DRAW] || {}; stock = draws.stan || null; delete draws.stan; delete v[DRAW]; drawsReady = true;
+      Object.keys(draws).forEach(function (k) { if (draws[k] && draws[k].n) draws[k].n = nick(draws[k].n); });
       history = v; onScores();
       if (currentView === 'panel') renderPanel();
     }, noop);
@@ -5782,7 +6003,7 @@ function createSafe(opts) {
     lobbyDirty = false; renderHello(); renderLobby(); renderPanel();
   }
   /* the newest scores are unpacked only when something is about to show them, not for every single message */
-  function pullScores() { if (scoreSnap) { allScores = scoreSnap.val() || {}; scoreSnap = null; } }
+  function pullScores() { if (scoreSnap) { allScores = scoreSnap.val() || {}; Object.keys(allScores).forEach(function (r) { nickAll(allScores[r]); }); scoreSnap = null; } }
   /* the phone lost the internet: say so, because a round played offline may not be saved. A short hiccup
      (or coming back from another app) stays silent: the pill only shows when the break lasts a moment */
   var netOnce = false, netShown = false, netT = 0, netHideT = 0;
@@ -5809,6 +6030,7 @@ function createSafe(opts) {
   function couponTier() { return TIER_ADJ[tierOf(found.length)] || ''; }
   function syncPlayer() {
     if (!FB || !myUid || !visitor) return;
+    if (myAva) FB.D.update(R('players/' + myUid), { avatar: myAva }).catch(noop);
     FB.D.update(R('players/' + myUid), { name: visitor.name, key: visitor.sym ? acctKey(visitor.name, visitor.sym) : null, lastSeen: FB.D.serverTimestamp(), foundCount: found.length, coupon: couponTier(), seed: HUNT.seed }).catch(noop);
   }
   function syncFound() {
@@ -5827,7 +6049,7 @@ function createSafe(opts) {
     byId('host-card').hidden = false;
     byId('i-am-host').hidden = true;
     moveInd(); musSync();
-    FB.D.onValue(R('attempts'), function (s) { attempts = s.val() || {}; renderPanel(); }, noop);
+    FB.D.onValue(R('attempts'), function (s) { attempts = nickAll(s.val() || {}); renderPanel(); }, noop);
     FB.D.onValue(R('joins'), function (s) { allJoins = s.val() || {}; lobbyLater(); }, noop);
     FB.D.onValue(R('safe'), function (s) { var v = s.val(); safeSign = v && v.sign || null; hostAutoJoin(); lobbyLater(); }, noop);
     renderLobby();
@@ -5836,7 +6058,7 @@ function createSafe(opts) {
   /* Hubert signs in like everybody else, but a name proves nothing: only the code lets a phone draw the prizes and run
      the tournament. So he is asked for it right after signing in, once per phone, and never has to look for it */
   var hostAsked = false;
-  function isHubert() { return !!visitor && normName(visitor.name).split(' ')[0] === 'hubert'; }
+  function isHubert() { return !!visitor && hostName(visitor.name); }
   function askHost() {
     if (hostAsked || isHost || !hostChecked || !isHubert() || restore('mikolaj-bez-kodu', 0)) return;
     if (gameActive || roundLive(gameState) || !splash.hidden || !unlock.hidden || !byId('name-card').hidden) return;
@@ -5899,9 +6121,11 @@ function createSafe(opts) {
   var paddle = { x: .5, tx: .5 }, allScores = {}, history = {}, resultsFor = 0, lastJoined = 0, finalShownFor = '';
   /* points for a place in one game; everyone further down who played still gets 1 */
   var PLACE_PTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2], GAME_ORDER = ['catch', 'quiz', 'tower', 'reflex', 'memory', 'snow', 'juggle', 'chimney'], REGULAR = 7;
-  function practiceDur(k) { return k === 'quiz' ? 3 * 12000 : GAMES[k].dur; }
+  /* the quiz: the question alone, then the answers for everybody at the same moment, then the right one */
+  var Q_READ = 4000, Q_ANSWER = 10000, Q_STEP = Q_READ + Q_ANSWER + 2500;
+  function practiceDur(k) { return k === 'quiz' ? 3 * Q_STEP : GAMES[k].dur; }
   /* a trial round is a quarter of a minute: one quiz question, three reflex taps, two serves */
-  var TRIAL_DUR = { quiz: 12000, reflex: 15000, chimney: 13000, memory: 20000 };
+  var TRIAL_DUR = { quiz: Q_STEP, reflex: 15000, chimney: 13000, memory: 20000 };
   function trialDur(k) { return TRIAL_DUR[k] || 15000; }
   function gameTag(idx) { var k = GAME_ORDER[idx]; return GAMES[k] && GAMES[k].bonus ? 'Gra bonusowa' : 'Gra ' + (idx + 1) + ' z ' + REGULAR; }
   function plural(n, f) { var d = n % 10, t = n % 100; return n === 1 ? f[0] : (d >= 2 && d <= 4 && (t < 12 || t > 14)) ? f[1] : f[2]; }
@@ -5910,8 +6134,8 @@ function createSafe(opts) {
       desc: 'Łap rakietą prezenty (+1), piłki (+2) i złote piłki (+5). Węgielek zabiera 3 punkty.',
       icon: '<svg class="gi" viewBox="0 0 48 48"><g stroke="none"><path d="M16.6 34.1 7.4 41.8" stroke="#6b4a1a" stroke-width="4.2"/><path d="M12 37.9 7.4 41.8" stroke="#f0c35a" stroke-width="4.6"/><ellipse cx="25" cy="27" rx="10" ry="8" transform="rotate(-40 25 27)" fill="rgba(220,238,78,.16)" stroke="#dcee4e" stroke-width="2.6"/><path d="M20.5 21.6 29.5 32.4M25 19.2 32.7 28.4M17.3 25.6 25 34.8M18.1 32.8 31.9 21.2M21.8 34.9 33.3 25.2M16.7 28.8 28.2 19.1" stroke="#dcee4e" stroke-width=".9" opacity=".65"/><g transform="rotate(12 37 12)"><rect x="29" y="7" width="15" height="12" rx="2" fill="#e0465c"/><rect x="27.5" y="4.5" width="18" height="4.5" rx="1.5" fill="#c62a41"/><rect x="35" y="4.5" width="3" height="14.5" fill="#f6d27a"/><path d="M36.5 4.5c-2.5-3.6-6.2-2.6-4.6 0zM36.5 4.5c2.5-3.6 6.2-2.6 4.6 0z" fill="#f6d27a"/></g><circle cx="40" cy="31" r="3.4" fill="#dcee4e"/><path d="M37.6 29.6c1.2.8 1.2 2 0 2.8M42.4 29.6c-1.2.8-1.2 2 0 2.8" stroke="#fff" stroke-width=".8" fill="none"/><path d="M8 9.5l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#fff4c7"/></g></svg>',
       fmt: function (n) { return n + ' pkt'; } },
-    quiz: { name: 'Świąteczny quiz', time: '1,5 min', dur: 7 * 12000, better: 'high', label: 'PUNKTY', hint: 'Stukaj w dobrą odpowiedź',
-      desc: '7 pytań o Święta i tenis (w treningu 3 inne). Za dobrą odpowiedź do 100 punktów, a z każdą sekundą mniej.',
+    quiz: { name: 'Świąteczny quiz', time: '2 min', dur: 7 * Q_STEP, better: 'high', label: 'PUNKTY', hint: 'Stukaj w dobrą odpowiedź',
+      desc: '7 pytań o Święta i tenis (w treningu 3 inne). Najpierw samo pytanie, po 4 sekundach odpowiedzi. Im szybciej trafisz, tym więcej punktów, do 100.',
       icon: '<svg class="gi" viewBox="0 0 48 48"><g stroke="none"><path d="M10 7h24a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H19l-7 6v-6h-2a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z" fill="#f0c35a"/><path d="M10 7h24a4 4 0 0 1 4 4v3C30 10 18 10 6 13v-2a4 4 0 0 1 4-4z" fill="#fff" opacity=".22"/><path d="M18 14.5a4 4 0 1 1 5.6 3.7c-1 .4-1.6 1.1-1.6 2.1v.9" fill="none" stroke="#0d2a22" stroke-width="3"/><circle cx="22" cy="25" r="1.8" fill="#0d2a22"/><path d="M31 25h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-1v4.5L35 37h-4a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z" fill="#2fae6b" stroke="#0d2a22" stroke-width="1.5"/><path d="M32.4 31.2l2.6 2.6 4.6-5" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M42 5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#fff4c7"/></g></svg>',
       fmt: function (n) { return n + ' pkt'; } },
     reflex: { name: 'Refleks Mikołaja', time: '30 s', dur: 6 * 5000, better: 'low', label: 'ŚREDNIO', hint: 'Stuknij, gdy zrobi się zielono',
@@ -6165,22 +6389,21 @@ function createSafe(opts) {
       var q = pool[i], order = shuffle([0, 1, 2, 3], G.opt.practice ? G.r : G.rr);
       return { q: q[0], a: order.map(function (k) { return q[k + 1]; }), c: order.indexOf(0) };
     });
-    G.qi = -1; G.picked = {}; G.shown = {};
+    G.qi = -1; G.oq = -1; G.picked = {}; G.shown = {};
   };
-  var Q_ANSWER = 10000, Q_STEP = 12000;
   function quizPot(local) { return Math.max(10, Math.round(100 * (1 - local / Q_ANSWER))); }
   function quizQuestion(G, qi) {
     var q = G.qs[qi];
-    stageUI.innerHTML = '<div class="quiz"><p class="quiz-n">Pytanie ' + (qi + 1) + ' z ' + G.nq + '</p><p class="quiz-q"></p><div class="quiz-a">' +
-      q.a.map(function (a, i) { return '<button type="button" data-i="' + i + '"><span></span><i aria-hidden="true"></i></button>'; }).join('') + '</div>' +
+    stageUI.innerHTML = '<div class="quiz read"><p class="quiz-n">Pytanie ' + (qi + 1) + ' z ' + G.nq + '</p><p class="quiz-q"></p><div class="quiz-a">' +
+      q.a.map(function (a, i) { return '<button type="button" data-i="' + i + '" disabled><span></span><i aria-hidden="true"></i></button>'; }).join('') + '<p class="quiz-wait">Odpowiedzi za<b></b></p></div>' +
       '<p class="quiz-pot" aria-live="polite"></p></div>';
     stageUI.querySelector('.quiz-q').textContent = q.q;
     var bs = stageUI.querySelectorAll('.quiz-a button');
     Array.prototype.forEach.call(bs, function (b, i) {
       b.querySelector('span').textContent = q.a[i];
       b.addEventListener('click', function () {
-        var local = G.opt.clock() - G.opt.startAt - qi * Q_STEP;
-        if (G.picked[qi] != null || local >= Q_ANSWER || G.qi !== qi || G.lockQ === qi) return;
+        var local = G.opt.clock() - G.opt.startAt - qi * Q_STEP - Q_READ;   /* the time counts from the moment the answers appear */
+        if (G.picked[qi] != null || local < 0 || local >= Q_ANSWER || G.qi !== qi || G.lockQ === qi) return;
         G.picked[qi] = i; G.acted = true; saveRoundNote(G, 'q', qi);
         var ok = i === q.c, pts = ok ? quizPot(local) : 0;
         if (!G.opt.practice) {
@@ -6208,11 +6431,25 @@ function createSafe(opts) {
     });
     if (!still) stageUI.firstChild.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: OUT });
   }
+  function quizOpen() {
+    var box = stageUI.firstChild;
+    box.classList.remove('read');
+    Array.prototype.forEach.call(box.querySelectorAll('.quiz-a button'), function (b) {
+      b.disabled = false;
+      if (!still) b.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: OUT });
+    });
+  }
   FRAME.quiz = function (G, t) {
     if (t < 0) return;
-    var qi = Math.min(G.nq - 1, Math.floor(t / Q_STEP)), local = t - qi * Q_STEP, c = sctx;
+    var qi = Math.min(G.nq - 1, Math.floor(t / Q_STEP)), local = t - qi * Q_STEP - Q_READ, c = sctx;
     for (var pk = 0; pk < qi; pk++) if (G.pending[pk] != null) { G.score += G.pending[pk]; G.pending[pk] = null; }
     if (qi !== G.qi) { G.qi = qi; quizQuestion(G, qi); }
+    if (local < 0) {   /* time to read */
+      var w = stageUI.querySelector('.quiz-wait b'), sec = Math.ceil(-local / 1000);
+      if (w && w._n !== sec) { w._n = sec; w.textContent = sec; if (!still) w.animate([{ opacity: .2, transform: 'scale(1.35)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: OUT }); }
+      return;
+    }
+    if (G.oq !== qi) { G.oq = qi; quizOpen(); }
     var left = clamp(1 - local / Q_ANSWER, 0, 1), pot = stageUI.querySelector('.quiz-pot');
     c.fillStyle = 'rgba(242,247,243,.1)'; c.fillRect(14, SH - 12, SW - 28, 5);
     c.fillStyle = left < .3 ? '#ff8b9a' : '#f0c35a'; c.fillRect(14, SH - 12, (SW - 28) * left, 5);
@@ -6233,7 +6470,7 @@ function createSafe(opts) {
       }
     }
     if (pot && G.picked[qi] != null && qi < G.nq - 1) {
-      var nx = Math.ceil((Q_STEP - local) / 1000);
+      var nx = Math.ceil((Q_STEP - Q_READ - local) / 1000);
       if (pot._n !== nx) { pot._n = nx; var sm = pot.querySelector('small') || pot.appendChild(document.createElement('small')); sm.textContent = 'Następne pytanie za ' + nx + ' s'; }
     }
   };
@@ -6750,6 +6987,7 @@ function createSafe(opts) {
   function roundNote(o) { var v = restore('mikolaj-runda', null); return v && v.r === o.round + ':' + o.seed ? v : null; }
   function saveRoundNote(g, k, v) { if (g.opt.practice) return; var n = roundNote(g.opt) || { r: g.opt.round + ':' + g.opt.seed }; n[k] = v; store('mikolaj-runda', n); }
   function startGame(opt) {
+    closeAva();
     cancelAnimationFrame(rafGame); clearTimeout(endTimer);
     opt.clock = steadyClock(opt.clock);
     placeStage(!!opt.practice && !opt.trial);
@@ -6930,12 +7168,37 @@ function createSafe(opts) {
     });
     return out.sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
   }
+  /* the host plays along, but outside the ranking: places, points and prizes are counted among the guests alone */
+  function hostName(n) { return normName(n).split(' ')[0] === 'hubert'; }
+  function splitRound(rd, game) {
+    var h = history[rd] || (gameState && String(gameState.round) === String(rd) ? gameState : null), out = { list: [], host: null };
+    sortedRound(rd, game).forEach(function (e) { if (h && !h.boss && ((h.host && personOf(h.host) === personOf(e.uid)) || hostName(e.name))) { if (!out.host) out.host = e; } else out.list.push(e); });
+    return out;
+  }
+  /* what the host would have collected: the points of the place their score would take */
+  function hostTotal(session, skipRd) {
+    var out = null;
+    Object.keys(history).forEach(function (rd) {
+      var h = history[rd];
+      if (!h || h.session !== session || h.boss || (skipRd != null && String(rd) === String(skipRd))) return;
+      var sp = splitRound(rd, h.game), low = GAMES[h.game] && GAMES[h.game].better === 'low';
+      if (!sp.host) return;
+      var place = sp.list.filter(function (e) { return low ? e.score < sp.host.score : e.score > sp.host.score; }).length;
+      if (!out) out = { uid: sp.host.uid, name: sp.host.name, score: 0 };
+      out.score += (place < PLACE_PTS.length ? PLACE_PTS[place] : 1) * ((GAMES[h.game] && GAMES[h.game].mult) || 1); out.name = sp.host.name;
+    });
+    return out;
+  }
+  function isHostUid(u) {
+    var hu = (gate && gate.host) || (gameState && gameState.host);
+    return (isHost && u === myUid) || (!!hu && personOf(hu) === personOf(u)) || !!(players[u] && hostName(players[u].name));
+  }
   function standings(session, skipRd) {
     var tot = {};
     Object.keys(history).forEach(function (rd) {
       var h = history[rd];
       if (!h || h.session !== session || h.boss || (skipRd != null && String(rd) === String(skipRd))) return;
-      var list = sortedRound(rd, h.game), prevScore = null, prevPlace = 0;
+      var list = splitRound(rd, h.game).list, prevScore = null, prevPlace = 0;
       list.forEach(function (e, i) {
         var place = prevScore !== null && e.score === prevScore ? prevPlace : i;
         prevScore = e.score; prevPlace = place;
@@ -6949,7 +7212,7 @@ function createSafe(opts) {
   function namesOf(list) { var n = list.map(function (e) { return e.name; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' i ' + n[n.length - 1]; }
   /* a ranking list; with many players it folds to the top 5 plus your own row, with a button to see everyone */
   var rankOpen = {};
-  function fillRank(el, list, fmt, key, moves, gains, idle) {
+  function fillRank(el, list, fmt, key, moves, gains, idle, host) {
     var prev = null, place = 0, more = 0, open = !!rankOpen[key], fold = list.length > 7, gapNext = false;
     var rowsHTML = list.map(function (e, i) {
       if (prev === null || e.score !== prev) place = i;
@@ -6965,13 +7228,14 @@ function createSafe(opts) {
       if (extra) more++;
       return '<li class="rk-idle' + (e.uid === myUid ? ' me' : '') + (extra ? ' rk-more' : '') + '"><span class="pos">–</span>' + avatarHTML(e.name) + '<span class="nm">' + esc(e.name) + '</span><span class="pts">bez wyniku</span></li>';
     }).join('');
+    if (host) rowsHTML += '<li class="rk-host' + (host.uid === myUid ? ' me' : '') + '"><span class="pos">★</span>' + avatarHTML(host.name) + '<span class="nm">' + esc(host.name) + '<small>Gra poza rankingiem</small></span><span class="pts">' + esc(fmt(host.score)) + '</span></li>';
     if (el._h !== rowsHTML) { el._h = rowsHTML; el.innerHTML = rowsHTML; }
     el.classList.toggle('rk-fold', more > 0 && !open);
     var btn = el.nextElementSibling && el.nextElementSibling.classList.contains('rk-toggle') ? el.nextElementSibling : null;
     if (more > 0) {
       if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tool quiet rk-toggle'; el.parentNode.insertBefore(btn, el.nextSibling); }
       btn.hidden = false; btn.setAttribute('data-rk', key);
-      btn.textContent = open ? 'Pokaż mniej' : 'Pokaż wszystkich (' + (list.length + (idle ? idle.length : 0)) + ')';
+      btn.textContent = open ? 'Pokaż mniej' : 'Pokaż wszystkich (' + (list.length + (idle ? idle.length : 0) + (host ? 1 : 0)) + ')';
     } else if (btn) btn.hidden = true;
   }
   /* how many places someone moved since the previous game: ▲ up, ▼ down, NOWY for a first game */
@@ -7004,12 +7268,13 @@ function createSafe(opts) {
     var wait = 330 - (Date.now() - liveTopAt);
     if (wait > 0) { if (!liveTopT) liveTopT = setTimeout(function () { liveTopT = 0; renderLiveTop(); }, wait); return; }
     liveTopAt = Date.now();
-    var el = byId('live-top'), list = sortedRound(G.opt.round, G.key), mine = -1, i;
+    var el = byId('live-top'), sp = splitRound(G.opt.round, G.key), list = G.opt.boss ? sortedRound(G.opt.round, G.key) : sp.list, mine = -1, i;
     var fmt = G.key === 'reflex' ? function (n) { return Math.round(n / 6) + ' ms'; } : function (n) { return n; };
     for (i = 0; i < list.length; i++) if (list[i].uid === myUid) { mine = i; break; }
     function chip(e, k) { return '<span class="person' + (e.uid === myUid ? ' me' : '') + '">' + avatarHTML(e.name) + '<span class="ln">' + rankNo(list, k) + '. ' + esc(e.uid === myUid ? 'Ty' : e.name) + '</span><b>' + fmt(e.score) + '</b></span>'; }
     /* top three, or the top two and you */
     var h = mine >= 3 ? list.slice(0, 2).map(chip).join('') + chip(list[mine], mine) : list.slice(0, 3).map(chip).join('');
+    if (!G.opt.boss && sp.host && sp.host.uid === myUid) h = list.slice(0, 2).map(chip).join('') + '<span class="person me host">' + avatarHTML(sp.host.name) + '<span class="ln">Ty</span><b>' + fmt(sp.host.score) + '</b></span>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   function ptsFmt(n) { return n + ' pkt'; }
@@ -7034,7 +7299,7 @@ function createSafe(opts) {
     var out = [];
     for (var i = 0, j; i < st.length && i < 3; i = j) {
       for (j = i; j < st.length && st[j].score === st[i].score;) j++;
-      out.push({ place: i + 1, who: st.slice(i, j), ids: CUP_PRIZE.slice(i, j).concat(j > 3 ? [CUP_SPARE] : []) });
+      out.push({ place: i + 1, who: st.slice(i, j), ids: CUP_PRIZE.slice(i, j) });
     }
     return out;
   }
@@ -7057,7 +7322,7 @@ function createSafe(opts) {
   function renderResults(rd) {
     var h = history[rd] || (gameState && gameState.round == rd ? gameState : null);
     if (!h) return;
-    var def = GAMES[h.game], list = sortedRound(rd, h.game), idx = GAME_ORDER.indexOf(h.game);
+    var def = GAMES[h.game], sp = splitRound(rd, h.game), list = sp.list, idx = GAME_ORDER.indexOf(h.game);
     byId('boss-launch-res').hidden = true;
     renderPrizes(null);
     if (!h.boss && idx === GAME_ORDER.length - 1) loadPrizes(CUP_PRIZE).catch(noop);   /* the break before the final ranking */
@@ -7083,10 +7348,10 @@ function createSafe(opts) {
     if (cur && !late && gate && gate.open) {
       var P = people(), have = {};
       list.forEach(function (e) { have[e.uid] = 1; });
-      Object.keys(P.groups).forEach(function (id) { var r = P.rep[id]; if (!have[r] && P.groups[id].some(hasJoined)) idle.push({ uid: r, name: players[r].name }); });
+      Object.keys(P.groups).forEach(function (id) { var r = P.rep[id]; if (!have[r] && !(h.host && personOf(h.host) === id) && !hostName(players[r].name) && P.groups[id].some(hasJoined)) idle.push({ uid: r, name: players[r].name }); });
       idle.sort(function (a, b) { return a.name.localeCompare(b.name, 'pl'); });
     }
-    fillRank(byId('rank'), list, def.fmt, 'res', null, null, idle);
+    fillRank(byId('rank'), list, def.fmt, 'res', null, null, idle, sp.host);
     /* the tournament ranking after this game, with how far everyone moved */
     var st = standings(h.session), before = placesOf(standings(h.session, rd)), now = placesOf(st), moves = {}, played = Object.keys(history).filter(function (k) { return history[k] && history[k].session === h.session && !history[k].boss && +k <= +rd; }).length;
     st.forEach(function (e) { moves[e.uid] = before[e.uid] == null ? (played > 1 ? null : 0) : before[e.uid] - now[e.uid]; });
@@ -7095,7 +7360,7 @@ function createSafe(opts) {
     st.forEach(function (e) { gains[e.uid] = e.score - (prevPts[e.uid] || 0); });
     byId('res-standings-wrap').hidden = !st.length;
     byId('res-standings-label').textContent = 'Ranking turnieju po ' + (played > REGULAR ? 'wszystkich ' + played : played + ' z ' + REGULAR) + ' grach';
-    fillRank(byId('res-standings'), st, ptsFmt, 'res-st', played > 1 ? moves : null, gains);
+    fillRank(byId('res-standings'), st, ptsFmt, 'res-st', played > 1 ? moves : null, gains, null, hostTotal(h.session));
     /* talking points for the break: who leads, who climbed the most, where you are */
     var hl = [], up = null;
     if (st.length) hl.push('<span class="hl-chip lead">Prowadzi: <b>' + esc(st[0].name) + '</b></span>');
@@ -7130,7 +7395,7 @@ function createSafe(opts) {
     setTimeout(function () {
       if (resultsFor !== rd) return;
       renderResults(rd);
-      var h = history[rd], list = h ? sortedRound(rd, h.game) : [];
+      var h = history[rd], list = !h ? [] : h.boss ? sortedRound(rd, h.game) : splitRound(rd, h.game).list;
       if (winnersOf(list).some(function (e) { return e.uid === myUid; })) { confetti(); toast('Wygrywasz tę grę!'); }
     }, 1300);
     byId('game-results').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
@@ -7148,7 +7413,7 @@ function createSafe(opts) {
     renderPrizes(st);
     byId('rank-label').hidden = false; byId('rank-label').textContent = 'Ranking końcowy';
     byId('res-hl').hidden = true; byId('res-nextgame').hidden = true;
-    fillRank(byId('rank'), st, fmt, 'final');
+    fillRank(byId('rank'), st, fmt, 'final', null, null, null, hostTotal(session));
     byId('res-standings-wrap').hidden = true;
     byId('res-next').hidden = true; byId('res-trial').hidden = true;
     var bl = byId('boss-launch-res'), blh = isHost ? bossLaunchHTML() : '';
@@ -7201,8 +7466,8 @@ function createSafe(opts) {
     if (!fbConnected) { toast('Telefon nie ma teraz internetu. Poczekaj chwilę i spróbuj jeszcze raz.'); return; }
     var maxH = (pullScores(), Object.keys(history || {})).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
     var game = GAME_ORDER[idx], round = Math.max((gameState && gameState.round) || 0, maxH) + 1, upd = {};
-    upd.state = { session: session, idx: idx, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: GAMES[game].dur, seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti' };
-    upd['history/' + round] = { session: session, game: game };
+    upd.state = { session: session, idx: idx, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: GAMES[game].dur, seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti', host: myUid };
+    upd['history/' + round] = { session: session, game: game, host: myUid };
     FB.D.update(R('game'), upd).catch(function () { toast('Nie udało się uruchomić gry. Sprawdź połączenie.'); });
   }
   /* the host can let everyone try the next game for a moment: same start on every phone, no points, no place in the ranking */
@@ -7224,7 +7489,7 @@ function createSafe(opts) {
   function finishTournament() {
     if (!FB || !isHost || !gameState || !gameState.session) return;
     if (collecting(gameState)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
-    FB.D.set(R('game/state'), { session: gameState.session, idx: GAME_ORDER.length, round: gameState.round, final: true, at: serverNow(), by: visitorName() || 'Yeti' }).catch(noop);
+    FB.D.set(R('game/state'), { session: gameState.session, idx: GAME_ORDER.length, round: gameState.round, final: true, at: serverNow(), by: visitorName() || 'Yeti', host: myUid }).catch(noop);
   }
   /* the last scores of a game may still be on their way for a few seconds after it ends */
   function collecting(st) { return !!(st && st.startAt && !st.final && !st.trial && serverNow() < st.startAt + st.duration + 3500); }
@@ -7412,7 +7677,7 @@ function createSafe(opts) {
     var stl = st && st.session ? standings(st.session, roundLive(st) && !st.boss ? st.round : null) : [];
     byId('standings-card').querySelector('.card-label').textContent = st && st.final ? 'Ranking końcowy' : 'Ranking turnieju';
     sc.hidden = !stl.length;
-    fillRank(byId('standings'), stl, ptsFmt, 'lobby');
+    fillRank(byId('standings'), stl, ptsFmt, 'lobby', null, null, null, st && st.session ? hostTotal(st.session, roundLive(st) && !st.boss ? st.round : null) : null);
   }
 
   /* ---------- keep the phone awake while its owner takes part in the tournament, so nobody misses the start of a game ---------- */
@@ -7444,9 +7709,21 @@ function createSafe(opts) {
     if (!FB || !isHost || b.disabled) return;
     if (!drawWipe) { drawWipe = true; b.textContent = 'Na pewno? Stuknij jeszcze raz'; setTimeout(function () { drawWipe = false; b.textContent = 'Wyczyść losowanie'; }, 4000); return; }
     drawWipe = false; b.disabled = true;
-    FB.D.set(R('game/history/' + DRAW), null).then(function () { b.disabled = false; b.textContent = 'Wyczyść losowanie'; toast('Losowanie wyczyszczone. Wszystkie nagrody wróciły do puli.'); },
+    FB.D.set(R('game/history/' + DRAW), stock ? { stan: stock } : null).then(function () { b.disabled = false; b.textContent = 'Wyczyść losowanie'; toast('Losowanie wyczyszczone. Wszystkie nagrody wróciły do puli.'); },
       function () { b.disabled = false; b.textContent = 'Wyczyść losowanie'; toast('Nie udało się wyczyścić. Sprawdź internet.'); });
   });
+  byId('panel-stock').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-st]'); if (!b || !FB || !isHost) return;
+    var id = b.getAttribute('data-st'), n = Math.max(0, Math.min(40, stockOf(stock)[id] + +b.getAttribute('data-d')));
+    FB.D.set(R('game/history/' + DRAW + '/stan/' + id), n).catch(function () { toast('Nie udało się zapisać. Sprawdź internet.'); });
+  });
+  function renderStock() {
+    var all = stockOf(stock), left = leftOf(draws, stock);
+    setHTML(byId('panel-stock'), ITEMS.map(function (id) {
+      return '<li><img alt="" src="nagrody/' + id + '-3d.webp" loading="lazy"><span><span class="nm">' + ITEM_TEXT[id] + '</span><span class="meta">' + (isBig(id) ? 'duża' : 'drobna') + ' · zostało ' + Math.max(0, left[id]) + '</span></span>' +
+        '<span class="st-n"><button type="button" data-st="' + id + '" data-d="-1" aria-label="Mniej: ' + ITEM_TEXT[id] + '"' + (left[id] <= 0 ? ' disabled' : '') + '>−</button><b>' + all[id] + '</b><button type="button" data-st="' + id + '" data-d="1" aria-label="Więcej: ' + ITEM_TEXT[id] + '">+</button></span></li>';
+    }).join(''));
+  }
   var panelOpen = {};
   byId('panel-players').addEventListener('click', function (e) {
     var li = e.target.closest('.pl-row'); if (!li) return;
@@ -7476,11 +7753,14 @@ function createSafe(opts) {
     var seenNames = {};
     all = all.filter(function (pp) { var k = normName(pp.name); if (seenNames[k]) return false; seenNames[k] = true; return true; });
     var dk = Object.keys(draws).filter(function (k) { return draws[k] && draws[k].p; }).sort(function (a, b) { return draws[a].at - draws[b].at; });
+    var most = {};
+    Object.keys(players).forEach(function (u) { var q = players[u]; if (q && q.name) { var k = normName(q.name); most[k] = Math.max(most[k] || 0, q.foundCount || 0); } });
     byId('panel-draw').innerHTML = dk.map(function (k) {
-      return '<li>' + avatarHTML(draws[k].n || '?') + '<span><span class="nm">' + esc(draws[k].n || '?') + '</span><span class="meta">' + esc(GOLD_TEXT[draws[k].p] || '') + '</span></span><span class="meta">' + esc(drawWhen(draws[k].at)) + '</span></li>';
-    }).concat(all.filter(function (pp) { var k = goldKey(pp.name); return GOLD_KEYS.indexOf(k) !== -1 && !draws[k]; }).map(function (pp) {
-      return '<li>' + avatarHTML(pp.name) + '<span class="nm">' + esc(pp.name) + '</span><span class="meta">przed losowaniem</span></li>';
-    })).join('');
+      return '<li>' + avatarHTML(draws[k].n || '?') + '<span><span class="nm">' + esc(draws[k].n || '?') + '</span><span class="meta">' + esc(itemsText(itemsOf(draws[k]))) + '</span></span><span class="meta">' + esc(drawWhen(draws[k].at)) + '</span></li>';
+    }).concat(all.filter(function (pp) { var t = tierOf(most[normName(pp.name)]); return t && inDraw(pp) && !drawDone(draws[goldKey(pp.name)], t); }).map(function (pp) {
+      return '<li>' + avatarHTML(pp.name) + '<span><span class="nm">' + esc(pp.name) + '</span><span class="meta">' + TIER_ADJ[tierOf(most[normName(pp.name)])] + ' kupon do zeskanowania</span></span><span></span></li>';
+    })).join('') || '<li><span></span><span class="nm">Nikt nie ma jeszcze kuponu.</span><span></span></li>';
+    renderStock();
     byId('draw-reset').hidden = !dk.length;
     byId('panel-players').innerHTML = all.map(function (pp) {
       var L = pp.seed ? huntLayout(pp.seed) : null, f = pp.found || {}, open = panelOpen[pp.uid];
