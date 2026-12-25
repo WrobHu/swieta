@@ -2670,6 +2670,7 @@
         <div class="card host-card" id="host-card" hidden>
           <p class="card-label">Panel gospodarza</p>
           <p class="host-sign" id="host-sign" hidden></p>
+          <p class="notice" id="old-pages" hidden></p>
           <div class="host-actions" id="host-actions" hidden>
             <button type="button" class="cta wide" id="host-go">Rozpocznij turniej</button>
             <button type="button" class="tool host-trial" id="host-trial" hidden>Runda próbna</button>
@@ -2747,7 +2748,7 @@
       <p class="vlead">Kto jest na stronie, kto ile znalazł i kto próbował złamać Twój kod.</p>
     </header>
     <div class="layer gutter"><div class="card"><p class="card-label">Teraz na stronie</p><div class="people" id="panel-online"></div></div></div>
-    <div class="layer gutter"><div class="card"><p class="card-label">Losowanie za złote piłki</p><p class="hint-note">Zeskanuj kupon tym telefonem i stuknij w paczkę. Brązowy daje 1 drobną nagrodę, srebrny 2, a złoty 1 dużą i 1 drobną.</p><ul class="plist" id="panel-draw"></ul><p class="card-label">Ile masz nagród</p><p class="hint-note">Ustaw, ile sztuk masz razem. Losowanie nie rozda więcej.</p><ul class="plist stock" id="panel-stock"></ul><div class="actions"><button type="button" class="tool quiet host-danger" id="draw-reset">Wyczyść losowanie</button></div></div></div>
+    <div class="layer gutter"><div class="card"><p class="card-label">Losowanie za złote piłki</p><p class="hint-note">Zeskanuj kupon tym telefonem i stuknij w paczkę. Brązowy daje 1 drobną nagrodę, srebrny 2, a złoty 1 dużą i 1 drobną.</p><ul class="plist" id="panel-draw"></ul><p class="card-label">Ile masz nagród</p><p class="hint-note" id="stock-note">Ustaw, ile sztuk masz razem. Losowanie nie rozda więcej.</p><ul class="plist stock" id="panel-stock"></ul><div class="actions"><button type="button" class="tool quiet host-danger" id="draw-reset">Wyczyść losowanie</button></div></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Próby złamania kodu</p><ul class="plist" id="panel-attempts"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Goście i złote piłki</p><p class="hint-note">Każdy gość ma własne 7 kryjówek z 22 możliwych: 3 łatwe, 2 średnie i 2 trudne. Stuknij osobę, żeby zobaczyć, gdzie ma swoje piłki.</p><ul class="plist" id="panel-players"></ul></div></div>
     <div class="layer gutter"><div class="card"><p class="card-label">Wszystkie możliwe kryjówki</p><ol class="spot-list" id="panel-spots"></ol></div></div>
@@ -4206,6 +4207,12 @@
     return listNames(out.map(function (id) { return (n[id] > 1 ? n[id] + ' × ' : '') + ITEM_TEXT[id]; }));
   }
   function drawDone(e, tier) { return !!e && !!e.p && TIER_RANK[e.t || 'z'] >= TIER_RANK[tier]; }
+  function drawTier(e, tier) { return drawDone(e, tier) ? e.t || 'z' : tier; }
+  /* somebody got less than the coupon gives, because there was too little left: scanning again adds the rest */
+  function drawShort(e) {
+    var a = itemsOf(e), b = a.filter(isBig).length, need = TIER_GETS[(e && e.t) || 'z'];
+    return !!a.length && a.length - b < need[1] + (b >= need[0] ? 0 : 2);
+  }
   function stockOf(s) { var o = {}; ITEMS.forEach(function (id) { o[id] = s && typeof s[id] === 'number' ? s[id] : STOCK[id]; }); return o; }
   function leftOf(d, s) {
     var o = stockOf(s);
@@ -4240,9 +4247,11 @@
   function drawPrize(c, key) {
     var got = null;
     return FB.D.runTransaction(R('game/history/' + DRAW), function (d) {
-      d = d || {}; got = drawDone(d[key], c.tier) ? null : rollPrize(d, key, c.tier);
+      d = d || {};
+      var t = drawTier(d[key], c.tier);
+      got = drawDone(d[key], c.tier) && !drawShort(d[key]) ? null : rollPrize(d, key, t);
       if (!got) return undefined;   /* already drawn, or nothing left */
-      d[key] = { p: got.all.filter(isBig)[0] || got.all[0], g: got.all, t: c.tier, n: c.name, at: serverNow() };
+      d[key] = { p: got.all.filter(isBig)[0] || got.all[0], g: got.all, t: t, n: c.name, at: serverNow() };
       return d;
     }, { applyLocally: false }).then(function (r) {
       var e = (r.snapshot.val() || {})[key], fresh = r.committed && !!got;
@@ -4254,11 +4263,11 @@
     ubody.innerHTML = '<div class="reward ' + c.tier + ' draw"><span class="reward-chip">Losowanie</span><p class="draw-msg">Łączę się z losowaniem…</p></div>';
     within(10000, drawReady(key)).then(function () {
       if (current !== c) return;
-      if (drawDone(draws[key], c.tier)) { showPrize(c, itemsOf(draws[key]), draws[key].at); return; }
+      if (drawDone(draws[key], c.tier) && !(isHost && drawShort(draws[key]))) { showPrize(c, itemsOf(draws[key]), draws[key].at); return; }
       if (!isHost) { drawNote(c, isHubert() ? 'me' : 'host'); if (isHubert()) openHost(); return; }
       return within(10000, drawPrize(c, key)).then(function (r) {
         if (current !== c) return;
-        if (!r) drawNote(c, 'empty');
+        if (!r) drawNote(c, SMALL.some(function (id) { return leftOf(draws, stock)[id] > 0; }) ? 'held' : 'empty');
         else if (r.fresh) spinReel(c, r);
         else showPrize(c, itemsOf(r.e), r.e.at);
       });
@@ -4269,7 +4278,8 @@
       host: ['Losowanie uruchamia Hubert', 'Pokaż mu ten kupon. Po zeskanowaniu jego telefonem nagroda się wylosuje.', 'Jestem Hubertem'],
       me: ['Jeszcze tylko Twój kod', 'Wpisz go raz. Ten telefon go zapamięta i następne kupony wylosuje od razu po skanie.', 'Wpisz kod'],
       net: ['Nie ma połączenia', 'Sprawdź internet i spróbuj jeszcze raz.', 'Spróbuj jeszcze raz'],
-      empty: ['Pula jest pusta', 'Wszystkie nagrody są już rozlosowane. Jeśli masz jeszcze coś do rozdania, dopisz to w Panelu Mikołaja.', '']
+      held: ['Zostały tylko odłożone nagrody', 'Czekają na trzy osoby, które pierwsze zebrały komplet. Zeskanuj najpierw ich kupony albo dopisz sztuki w Panelu Mikołaja.', ''],
+      empty: ['Pula jest pusta', 'Dla tego kuponu nie ma już nagród. Jeśli masz jeszcze coś do rozdania, dopisz to w Panelu Mikołaja i zeskanuj kupon ponownie.', '']
     }[kind];
     ubody.innerHTML = '<div class="reward ' + c.tier + ' draw"><span class="reward-chip">Losowanie</span><h3>' + t[0] + '</h3><p class="draw-msg">' + t[1] + '</p>' + (t[2] ? '<button type="button" class="tool" id="draw-act">' + t[2] + '</button>' : '') + '</div>';
     if (t[2]) byId('draw-act').addEventListener('click', function () { if (kind === 'host' || kind === 'me') openHost(); else drawStage(c); });
@@ -4479,13 +4489,13 @@
   function avaOf(name) {
     if (myAva && visitor && name === visitor.name) return myAva;
     if (!avaMap || avaFor !== players) {
-      var seen = {}; avaMap = {}; avaFor = players;
+      var seen = Object.create(null); avaMap = Object.create(null); avaFor = players;
       Object.keys(players || {}).forEach(function (u) {
         var q = players[u], k = q && q.name && AVA.parse(q.avatar) ? normName(q.name) : '';
         if (k && !(seen[k] > (q.lastSeen || 0))) { seen[k] = q.lastSeen || 0; avaMap[k] = AVA.str(AVA.parse(q.avatar)); }
       });
       /* the same on every phone: names in one fixed order, each next one takes an animal nobody has yet */
-      var names = {}, taken = {};
+      var names = Object.create(null), taken = {};
       Object.keys(players || {}).forEach(function (u) { if (players[u] && players[u].name) names[normName(players[u].name)] = 1; });
       Object.keys(names).sort().forEach(function (k) { var a = AVA.byName(k, taken); if (!avaMap[k]) avaMap[k] = a; });
     }
@@ -5803,7 +5813,7 @@ function createSafe(opts) {
         return FB.D.get(R('game/gate')).then(function (gs) {
           var cur = gs.val(), keep = !!(cur && cur.open && cur.id), id = keep ? cur.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           return FB.D.set(R('safe'), { sign: sign, at: FB.D.serverTimestamp() })
-            .then(function () { return keep ? null : FB.D.set(R('game/gate'), { id: id, open: true, at: FB.D.serverTimestamp(), by: who, host: myUid }); })
+            .then(function () { return keep ? null : FB.D.set(R('game/gate'), { id: id, open: true, at: FB.D.serverTimestamp(), by: who, host: hostUid() }); })
             .then(function () { return FB.D.set(R('joins/' + myUid), { sign: sign, gate: id, name: who, at: FB.D.serverTimestamp() }); });
         }).then(function () { return true; }, function () { return 'Nie udało się zamknąć sejfu. Sprawdź internet.'; });
       },
@@ -5912,7 +5922,7 @@ function createSafe(opts) {
   var ppl = null, pplFor = null;
   function people() {
     if (ppl && pplFor === players) return ppl;
-    var byName = {}, pid = {}, groups = {}, rep = {};
+    var byName = Object.create(null), pid = {}, groups = {}, rep = {};
     Object.keys(players).forEach(function (u) { var pp = players[u]; if (pp && pp.name && pp.key) { var n = normName(pp.name); (byName[n] || (byName[n] = {}))[pp.key] = 1; } });
     Object.keys(players).forEach(function (u) {
       var pp = players[u];
@@ -6028,10 +6038,11 @@ function createSafe(opts) {
   window.addEventListener('online', netCheck);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) netCheck(); });
   function couponTier() { return TIER_ADJ[tierOf(found.length)] || ''; }
+  var BUILD = 5;   /* raise it with every change of the games: the host sees whose phone still has an older page */
   function syncPlayer() {
     if (!FB || !myUid || !visitor) return;
     if (myAva) FB.D.update(R('players/' + myUid), { avatar: myAva }).catch(noop);
-    FB.D.update(R('players/' + myUid), { name: visitor.name, key: visitor.sym ? acctKey(visitor.name, visitor.sym) : null, lastSeen: FB.D.serverTimestamp(), foundCount: found.length, coupon: couponTier(), seed: HUNT.seed }).catch(noop);
+    FB.D.update(R('players/' + myUid), { name: visitor.name, build: BUILD, key: visitor.sym ? acctKey(visitor.name, visitor.sym) : null, lastSeen: FB.D.serverTimestamp(), foundCount: found.length, coupon: couponTier(), seed: HUNT.seed }).catch(noop);
   }
   function syncFound() {
     if (!FB || !myUid) return;
@@ -6951,6 +6962,7 @@ function createSafe(opts) {
   });
   stageUI.addEventListener('pointermove', function (e) {
     if (!G || G.done || G.key !== 'catch') return;
+    G.acted = true;   /* a mouse can play this one without a single click */
     var r = stage.getBoundingClientRect();
     POINTER.catch(G, 'move', e.clientX - r.left, e.clientY - r.top);
   });
@@ -7123,8 +7135,11 @@ function createSafe(opts) {
       } else if (live && st.round !== lastJoined && !joinedNow()) {
         if (nagRound !== st.round && visitor && splash.hidden) { nagRound = st.round; toast('Turniej trwa! Stuknij puchar i wybierz znak od Yetiego.'); }
       } else if (live && st.round !== lastJoined) {
-        if (!visitor || !splash.hidden) pendingRound = st;
-        else {
+        if (!visitor || !splash.hidden) {
+          pendingRound = st;
+          /* the page was reloaded in the middle of a round: go straight in, every second counts */
+          if (visitor && visitor.sym && !byId('splash-skip').hidden) closeSplash();
+        } else {
           lastJoined = st.round;
           if (currentView !== 'turniej') { location.hash = 'turniej'; showView('turniej'); }
           if (st.boss) { if (bossIntroFor !== st.round) { bossIntroFor = st.round; showBossIntro(st); } }
@@ -7169,6 +7184,10 @@ function createSafe(opts) {
     return out.sort(function (a, b) { return low ? a.score - b.score : b.score - a.score; });
   }
   /* the host plays along, but outside the ranking: places, points and prizes are counted among the guests alone */
+  function hostUid() {
+    if (visitor && !isHubert()) for (var u in players) if (players[u] && players[u].online && players[u].name && hostName(players[u].name)) return u;
+    return myUid;
+  }
   function hostName(n) { return normName(n).split(' ')[0] === 'hubert'; }
   function splitRound(rd, game) {
     var h = history[rd] || (gameState && String(gameState.round) === String(rd) ? gameState : null), out = { list: [], host: null };
@@ -7466,8 +7485,8 @@ function createSafe(opts) {
     if (!fbConnected) { toast('Telefon nie ma teraz internetu. Poczekaj chwilę i spróbuj jeszcze raz.'); return; }
     var maxH = (pullScores(), Object.keys(history || {})).concat(Object.keys(allScores || {})).reduce(function (m, k) { return Math.max(m, +k || 0); }, 0);
     var game = GAME_ORDER[idx], round = Math.max((gameState && gameState.round) || 0, maxH) + 1, upd = {};
-    upd.state = { session: session, idx: idx, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: GAMES[game].dur, seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti', host: myUid };
-    upd['history/' + round] = { session: session, game: game, host: myUid };
+    upd.state = { session: session, idx: idx, game: game, round: round, roundKey: String(round), startAt: serverNow() + 5200, duration: GAMES[game].dur, seed: Math.floor(Math.random() * 2147483646) + 1, by: visitorName() || 'Yeti', host: hostUid() };
+    upd['history/' + round] = { session: session, game: game, host: hostUid() };
     FB.D.update(R('game'), upd).catch(function () { toast('Nie udało się uruchomić gry. Sprawdź połączenie.'); });
   }
   /* the host can let everyone try the next game for a moment: same start on every phone, no points, no place in the ranking */
@@ -7489,7 +7508,7 @@ function createSafe(opts) {
   function finishTournament() {
     if (!FB || !isHost || !gameState || !gameState.session) return;
     if (collecting(gameState)) { toast('Chwila, zbieram ostatnie wyniki…'); return; }
-    FB.D.set(R('game/state'), { session: gameState.session, idx: GAME_ORDER.length, round: gameState.round, final: true, at: serverNow(), by: visitorName() || 'Yeti', host: myUid }).catch(noop);
+    FB.D.set(R('game/state'), { session: gameState.session, idx: GAME_ORDER.length, round: gameState.round, final: true, at: serverNow(), by: visitorName() || 'Yeti', host: hostUid() }).catch(noop);
   }
   /* the last scores of a game may still be on their way for a few seconds after it ends */
   function collecting(st) { return !!(st && st.startAt && !st.final && !st.trial && serverNow() < st.startAt + st.duration + 3500); }
@@ -7663,6 +7682,9 @@ function createSafe(opts) {
     var hs = byId('host-sign'), sg = isHost && safeSign && gate && gate.open ? signInfo(safeSign) : null;
     hs.hidden = !sg;
     if (sg) hs.innerHTML = '<span class="hs-ico" aria-hidden="true">' + sg.svg + '</span><span>Znak turnieju: <b>' + esc(sg.name) + '</b>. Ogłoś go wszystkim, którzy jeszcze nie dołączyli.</span>';
+    var old = isHost ? Object.keys(players).filter(function (u) { var pp = players[u]; return u !== myUid && pp && pp.name && pp.online && !(pp.build >= BUILD); }).map(function (u) { return players[u].name; }).filter(function (n, i, a) { return a.indexOf(n) === i; }) : [];
+    byId('old-pages').hidden = !old.length;
+    byId('old-pages').textContent = old.length ? 'Stara wersja strony: ' + old.join(', ') + '. Przed startem poproś o odświeżenie.' : '';
     syncWake();
     if (isHost) {
       go.hidden = roundLive(st);
@@ -7718,7 +7740,8 @@ function createSafe(opts) {
     FB.D.set(R('game/history/' + DRAW + '/stan/' + id), n).catch(function () { toast('Nie udało się zapisać. Sprawdź internet.'); });
   });
   function renderStock() {
-    var all = stockOf(stock), left = leftOf(draws, stock);
+    var all = stockOf(stock), left = leftOf(draws, stock), kept = GOLD_KEYS.filter(function (k) { return !itemsOf(draws[k]).some(isBig); }).length;
+    byId('stock-note').textContent = 'Ustaw, ile sztuk masz razem. Losowanie nie rozda więcej.' + (kept ? ' Dla ' + (kept > 1 ? kept + ' osób, które pierwsze zebrały' : 'osoby, która zebrała') + ' komplet, odkładam po 1 dużej i 1 drobnej.' : '');
     setHTML(byId('panel-stock'), ITEMS.map(function (id) {
       return '<li><img alt="" src="nagrody/' + id + '-3d.webp" loading="lazy"><span><span class="nm">' + ITEM_TEXT[id] + '</span><span class="meta">' + (isBig(id) ? 'duża' : 'drobna') + ' · zostało ' + Math.max(0, left[id]) + '</span></span>' +
         '<span class="st-n"><button type="button" data-st="' + id + '" data-d="-1" aria-label="Mniej: ' + ITEM_TEXT[id] + '"' + (left[id] <= 0 ? ' disabled' : '') + '>−</button><b>' + all[id] + '</b><button type="button" data-st="' + id + '" data-d="1" aria-label="Więcej: ' + ITEM_TEXT[id] + '">+</button></span></li>';
@@ -7756,7 +7779,7 @@ function createSafe(opts) {
     var most = {};
     Object.keys(players).forEach(function (u) { var q = players[u]; if (q && q.name) { var k = normName(q.name); most[k] = Math.max(most[k] || 0, q.foundCount || 0); } });
     byId('panel-draw').innerHTML = dk.map(function (k) {
-      return '<li>' + avatarHTML(draws[k].n || '?') + '<span><span class="nm">' + esc(draws[k].n || '?') + '</span><span class="meta">' + esc(itemsText(itemsOf(draws[k]))) + '</span></span><span class="meta">' + esc(drawWhen(draws[k].at)) + '</span></li>';
+      return '<li>' + avatarHTML(draws[k].n || '?') + '<span><span class="nm">' + esc(draws[k].n || '?') + '</span><span class="meta">' + esc(itemsText(itemsOf(draws[k]))) + (drawShort(draws[k]) ? '. Brakuje reszty: dopisz sztuki i zeskanuj jeszcze raz' : '') + '</span></span><span class="meta">' + esc(drawWhen(draws[k].at)) + '</span></li>';
     }).concat(all.filter(function (pp) { var t = tierOf(most[normName(pp.name)]); return t && inDraw(pp) && !drawDone(draws[goldKey(pp.name)], t); }).map(function (pp) {
       return '<li>' + avatarHTML(pp.name) + '<span><span class="nm">' + esc(pp.name) + '</span><span class="meta">' + TIER_ADJ[tierOf(most[normName(pp.name)])] + ' kupon do zeskanowania</span></span><span></span></li>';
     })).join('') || '<li><span></span><span class="nm">Nikt nie ma jeszcze kuponu.</span><span></span></li>';
